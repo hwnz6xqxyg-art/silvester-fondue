@@ -1,140 +1,473 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffc72e">
 <title>Silvester-Fondue</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: eine Spalte, Fortschritt oben, Liste nach Kategorien */
-:root{--bg:#f3f5f9;--card:#fff;--fg:#18203a;--mut:#59627a;--line:#d8dde8;--accent:#8a5a00;--cheese:#f2b821;--ok:#1f7a4d}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10162b;--card:#1a2240;--fg:#eef1fa;--mut:#a3adca;--line:#2e385e;--accent:#f5c542;--cheese:#f5c542;--ok:#5fd098;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#10162b;--card:#1a2240;--fg:#eef1fa;--mut:#a3adca;--line:#2e385e;--accent:#f5c542;--cheese:#f5c542;--ok:#5fd098;color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font:16px/1.45 Inter,system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font:600 2.1rem/1.1 Fraunces,Georgia,serif;margin:0 0 4px}
-h2{font:600 1.15rem Fraunces,Georgia,serif;color:var(--accent);margin:24px 0 8px}
-.sub{color:var(--mut);margin:0 0 16px}
-.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--cheese)}
-input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;box-sizing:border-box;min-width:0}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
-li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
-li:first-child{border-top:0}
-li input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--ok)}
-li.done .name{text-decoration:line-through;color:var(--mut)}
-.qty{display:block;font-size:.85rem;color:var(--mut)}
-.row{grid-column:2/4;display:flex;gap:8px;justify-content:space-between}
-.row select{flex:1}
-.del{border:0;background:none;color:var(--mut);min-height:36px}
-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-form input{flex:1 1 140px}
-.note{margin-top:24px;color:var(--mut);font-size:.9rem}
-#msg{color:var(--accent);font-weight:600}
+/* Layout: Käseband mit Titel und Fortschritt, klebende Filterleiste mit Schmelzkante,
+   darunter Zeilen nach Kategorien, unten fest der Knopf zum Ergänzen */
+:root{color-scheme:light;--cheese:#ffc72e;--night:#231a42;
+  --bg:#fbfaff;--fg:#231a42;--mut:#625b7c;--line:#e4e0ef;--tint:#ece8f7;--sheet:#fff;
+  --free:#b3221c;--field:#8b84a3;--main:#231a42;--on-main:#fff;--toast:#231a42;--on-toast:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--cheese:#f6bd2b;
+  --bg:#171130;--fg:#f4f1ff;--mut:#b5add2;--line:#30284f;--tint:#362d5a;--sheet:#221a40;
+  --free:#ff9d90;--field:#8d84b0;--main:#f6bd2b;--on-main:#231a42;--toast:#f4f1ff;--on-toast:#231a42}}
+:root[data-theme="dark"]{color-scheme:dark;--cheese:#f6bd2b;
+  --bg:#171130;--fg:#f4f1ff;--mut:#b5add2;--line:#30284f;--tint:#362d5a;--sheet:#221a40;
+  --free:#ff9d90;--field:#8d84b0;--main:#f6bd2b;--on-main:#231a42;--toast:#f4f1ff;--on-toast:#231a42}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;overflow-anchor:none;background:var(--bg)}
+@media (pointer:coarse){html:has(dialog[open]){overflow:hidden}}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 16px/1.35 Figtree,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.wrap{max-width:1080px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+
+/* Käseband */
+header{background:var(--cheese);color:var(--night);padding-top:calc(10px + env(safe-area-inset-top))}
+.top{display:flex;align-items:center;justify-content:space-between}
+h1{font-synthesis:none;font:800 1.8rem/1.15 "Bagel Fat One",Figtree,system-ui,sans-serif;margin:0}
+.burst{width:38px;height:38px;flex:none}
+.facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:0}
+.facts b{font-weight:700}
+.fork{position:relative;height:28px;margin-top:2px}
+.fork svg{position:absolute;right:0;top:4.5px;width:44px;height:20px}
+.fork::before{content:"";position:absolute;left:0;top:10.5px;width:30px;height:8px;border-radius:4px;background:#b3221c}
+.fork::after{content:"";position:absolute;left:28px;right:42px;top:13px;height:3px;background:var(--night)}
+.cube{position:absolute;z-index:1;top:3.5px;left:calc(34px + (100% - 74px)*var(--p,0));width:22px;height:22px;border-radius:5px;background:#fff3d6;border:3px solid #8f4a12;transform:rotate(-8deg);transition:left .5s cubic-bezier(.3,1.3,.6,1)}
+
+/* Filterleiste mit Schmelzkante: die Liste läuft unter dem Käse durch */
+nav{position:sticky;top:0;z-index:5;background:var(--cheese);color:var(--night);padding-block:4px}
+nav .wrap{display:flex;gap:4px}
+nav button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;border-radius:22px;background:none;color:var(--night);font-weight:600;white-space:nowrap}
+nav button span{font-weight:700;margin-left:3px;font-variant-numeric:tabular-nums}
+nav button[aria-pressed=true]{background:var(--night);color:#fff}
+nav button[aria-pressed=true] span{color:#ffc72e}
+nav :focus-visible{outline-color:var(--night)}
+.drip{position:absolute;left:0;right:0;top:calc(100% - 1px);height:19px;pointer-events:none;color:var(--cheese)}
+.drip svg{display:block;width:100%;height:100%}
+
+/* Liste */
+main{min-height:100vh;min-height:100svh;padding-top:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+section{break-inside:avoid;padding-bottom:10px}
+h2{display:flex;justify-content:space-between;align-items:baseline;font:700 1.12rem/1.2 Figtree,system-ui,sans-serif;margin:0;padding:8px 0 4px}
+h2 small{font-size:.875rem;font-weight:500;color:var(--mut)}
+ul{list-style:none;margin:0;padding:0}
+li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;margin:0 -12px 0 -10px;border-top:1px solid var(--line)}
+li>input{appearance:none;-webkit-appearance:none;width:44px;height:100%;min-height:44px;margin:0;grid-row:1/3;grid-column:1;cursor:pointer;display:grid;justify-items:center;align-items:start;padding-top:9px;border-radius:10px}
+li>input::before{content:"";width:26px;height:26px;border:2px solid var(--field);border-radius:8px;background:center/18px no-repeat var(--sheet)}
+li>input:checked::before{border-color:var(--night);background-color:var(--cheese);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23231a42' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9.5l4 4 8-9'/%3E%3C/svg%3E");animation:pop .25s}
+@keyframes pop{40%{transform:scale(1.2)}}
+.name{grid-column:2;display:block;padding:10px 0 0 4px;font-weight:600;font-size:1.0625rem;line-height:1.25;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;cursor:pointer}
+.meta{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-top:-5px;padding-left:4px}
+.qty{flex:1 1 0;min-width:0;padding:7px 0 6px;font-size:.9rem;line-height:1.2;color:var(--mut);overflow-wrap:anywhere;cursor:pointer}
+.done .name{color:var(--mut);font-weight:500;text-decoration:line-through;text-decoration-thickness:1px}
+.pick{position:relative;flex:0 1 auto;min-width:44px;max-width:62%;height:44px;display:flex;align-items:center}
+.pick span{display:flex;align-items:center;min-width:0;height:30px;padding:0 10px;border-radius:15px;background:var(--tint);font-size:.9375rem;font-weight:600;border:1.5px solid transparent}
+.pick i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick span::after{content:"";flex:none;width:6px;height:6px;margin:-3px 1px 0 8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pick.free span{background:none;border-color:currentColor;color:var(--free)}
+.pick.mine span{background:var(--cheese);color:var(--night)}
+.done .pick:not(.mine) span{background:none;border-color:var(--line);color:var(--mut)}
+.pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pick select option{color:#231a42;background:#fff}
+.pick:focus-within:has(select:focus-visible) span{outline:3px solid var(--fg);outline-offset:2px}
+.del{grid-column:3;grid-row:1/3;width:44px;height:44px;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;border-radius:10px}
+.del svg{width:17px;height:17px}
+.flash{animation:flash 2.2s}
+@keyframes flash{0%,60%{background:color-mix(in srgb,var(--cheese) 38%,transparent)}}
+.who{display:flex;align-items:center;gap:10px;min-height:52px}
+.who .pick span{height:36px;border-radius:18px;font-size:1rem}
+.empty{padding:36px 0;text-align:center;color:var(--mut)}
+.empty strong{display:block;color:var(--fg);font-size:1.2rem;margin-bottom:4px}
+.empty button{margin-top:16px}
+.note{color:var(--mut);font-size:.9375rem;line-height:1.45;max-width:65ch;margin:14px 0 0}
+
+/* Knöpfe, Hinweise, Blätter */
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--main);color:var(--on-main);font-weight:700}
+.btn.quiet{background:var(--tint);color:var(--fg)}
+.btn.danger{background:#b3221c;color:#fff}
+.btn:disabled{opacity:.7}
+.dock{position:fixed;z-index:6;left:0;right:0;bottom:0;pointer-events:none}
+.dock>*{pointer-events:auto}
+.bar{background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.bar .btn{display:block;width:100%;max-width:420px;margin:auto}
+.toast{display:flex;align-items:center;gap:8px;width:calc(100% - 24px);max-width:480px;margin:0 auto 8px;padding:4px 6px 4px 16px;min-height:52px;border-radius:16px;background:var(--toast);color:var(--on-toast);box-shadow:0 6px 20px rgb(20 10 50/.28)}
+.toast p{flex:1;margin:8px 0;font-size:.9375rem;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.toast button{flex:none;min-height:44px;min-width:44px;padding:0 10px;border:0;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.toast.err{flex-wrap:wrap;justify-content:flex-end;gap:0 4px;padding-top:6px}
+.toast.err p{flex:1 0 100%;margin-bottom:0;padding-right:10px}
+#toast.err:not([hidden])~#net{display:none}
+dialog{width:100%;max-width:520px;max-height:min(100%,var(--vh,100dvh));margin:auto auto var(--kb,0px);padding:18px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;background:var(--sheet);color:var(--fg);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(20 12 45/.55)}
+dialog[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog h2{display:block;font-size:1.3rem;padding:0 0 12px;overflow-wrap:anywhere}
+dialog label.f,legend{display:block;font-weight:600;margin-bottom:5px;padding:0}
+label.f em{font-style:normal;font-weight:500;color:var(--mut)}
+.in{display:block;width:100%;min-height:48px;padding:0 14px;border:1.5px solid var(--field);border-radius:12px;background:var(--bg);font-size:1.0625rem;margin-bottom:14px}
+fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats label{position:relative;display:flex}
+.cats input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.cats span{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);font-weight:600}
+.cats input:checked+span{background:var(--cheese);border-color:var(--cheese);color:var(--night)}
+.cats input:focus-visible+span{outline:3px solid var(--fg);outline-offset:2px}
+.err-line{color:var(--free);font-weight:600;margin:0 0 12px;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px}
+.acts .btn:last-child{flex:1}
+@media (max-width:350px){h1{font-size:1.55rem}nav .wrap{gap:0;padding-inline:8px}nav button{padding:0 8px;font-size:.9375rem}}
+@media (min-width:900px){
+  #list{columns:2;column-gap:56px}
+  h1{font-size:2.3rem}
+  .burst{width:48px;height:48px}
+  nav .wrap{gap:8px}
+  nav button{flex:0 0 auto;padding:0 20px}
+  main{padding-top:28px}
+  dialog{margin:auto;border-radius:22px;padding:24px}
+}
+@media (hover:hover){.del:hover{color:var(--free)}nav button[aria-pressed=false]:hover{background:rgb(35 26 66/.1)}li>input:hover::before{border-color:var(--fg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}.flash{background:color-mix(in srgb,var(--cheese) 38%,transparent)}}
 </style>
-</head><body style="margin:0">
-<main>
-<h1>Silvester-Fondue</h1>
-<p class="sub">Donnerstag, 31. Dezember</p>
-<div class="bar"><i id="fill"></i></div>
-<p id="count" class="sub" style="margin-top:6px"></p>
-<p id="msg" role="status">Liste wird geladen …</p>
+</head><body>
+<header><div class="wrap">
+<div class="top"><h1>Silvester-Fondue</h1>
+<svg class="burst" viewBox="0 0 40 40" fill="none" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path stroke="#231a42" d="M20 13V3M20 27v10M13 20H3M27 20h10"/><path stroke="#b3221c" d="M15 15L9 9M25 15l6-6M15 25l-6 6M25 25l6 6"/></svg></div>
+<p class="facts"><span>Donnerstag, 31. Dezember</span><b id="count"></b></p>
+<div class="fork" id="fork" aria-hidden="true"><span class="cube"></span><svg viewBox="0 0 44 20" fill="none" stroke="#231a42" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 10h41M42 3H22c-6 0-6 7-12 7 6 0 6 7 12 7h20"/></svg></div>
+</div></header>
+<nav aria-label="Liste filtern"><div class="wrap" id="tabs" hidden>
+<button type="button" data-f="all" aria-pressed="true">Alle<span></span></button>
+<button type="button" data-f="free" aria-pressed="false">Noch frei<span></span></button>
+<button type="button" data-f="mine" aria-pressed="false">Meine<span></span></button>
+</div>
+<div class="drip" aria-hidden="true"><svg><defs><pattern id="d" width="390" height="19" patternUnits="userSpaceOnUse"><path fill="currentColor" d="M0 0h390v4c-14 0-16 1-22 1-9 0-8 9-15 9s-6-9-15-9c-26 0-40 1-66 1-10 0-7 12-15 12s-6-12-16-12c-10 0-8 5-14 5s-5-5-14-5c-30 0-52-1-82-1-10 0-8 11-16 11s-7-11-16-11c-10 0-8 3-14 3s-5-3-13-3C44 5 24 4 0 4z"/></pattern></defs><rect width="100%" height="19" fill="url(#d)"/></svg></div>
+</nav>
+<main class="wrap">
+<div id="state" class="empty" role="status"><strong>Liste wird geladen …</strong></div>
 <div id="app" hidden>
+<div id="who" class="who" hidden><span id="wholabel">Posten von</span></div>
 <div id="list"></div>
-<h2>Etwas ergänzen</h2>
-<form id="add">
-<input id="newname" placeholder="Was fehlt?" required maxlength="80" aria-label="Was fehlt?">
-<input id="newqty" placeholder="Menge" maxlength="40" aria-label="Menge">
-<select id="newcat" aria-label="Kategorie"></select>
-<button>Hinzufügen</button>
-</form>
+<div id="none" class="empty" hidden></div>
 <p class="note">Wählt bei einem Posten euren Namen aus und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p>
 </div>
 </main>
+<div class="dock">
+<div id="toast" class="toast" role="status" hidden><p></p><button type="button" id="act"></button><button type="button" id="shut" aria-label="Hinweis schließen">OK</button></div>
+<div id="net" class="toast" role="status" hidden><p></p></div>
+<div class="bar" id="bar" hidden><button type="button" class="btn" id="open"><span aria-hidden="true">+</span> Etwas ergänzen</button></div>
+</div>
+
+<dialog id="dadd" aria-labelledby="tadd"><form id="add" novalidate>
+<h2 id="tadd">Etwas ergänzen</h2>
+<label class="f" for="newname">Was fehlt?</label>
+<input class="in" id="newname" maxlength="80" autocomplete="off" enterkeyhint="done">
+<label class="f" for="newqty">Menge <em>(optional)</em></label>
+<input class="in" id="newqty" maxlength="40" autocomplete="off" enterkeyhint="done">
+<fieldset><legend>Kategorie</legend><div class="cats" id="newcat"></div></fieldset>
+<p class="err-line" role="alert" hidden></p>
+<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Hinzufügen</button></div>
+</form></dialog>
+
+<dialog id="dname" aria-labelledby="tname"><form id="nameform" novalidate>
+<h2 id="tname">Anderer Name</h2>
+<label class="f" for="pname">Name</label>
+<input class="in" id="pname" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+<p class="err-line" role="alert" hidden></p>
+<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Übernehmen</button></div>
+</form></dialog>
+
+<dialog id="ddel" aria-labelledby="tdel">
+<h2 id="tdel"></h2>
+<p style="margin:0 0 16px">Der Posten verschwindet für alle.</p>
+<div class="acts"><button type="button" class="btn danger" id="delyes">Löschen</button><button type="button" class="btn quiet" data-close autofocus>Behalten</button></div>
+</dialog>
+
 <script>
 const DB="https://silvester-fondue-default-rtdb.europe-west1.firebasedatabase.app";
 const SEED={"i01": {"name": "Käse für Fondue (z. B. Gruyère und Vacherin)", "qty": "ca. 2 kg", "cat": "Fondue", "who": "", "done": false, "order": 1}, "i02": {"name": "Trockener Weißwein", "qty": "ca. 0,7 l, für die Töpfe mit Wein", "cat": "Fondue", "who": "", "done": false, "order": 2}, "i03": {"name": "Apfelsaft oder alkoholfreier Weißwein", "qty": "ca. 0,5 l, für den alkoholfreien Topf", "cat": "Fondue", "who": "", "done": false, "order": 3}, "i04": {"name": "Speisestärke, Knoblauch, Zitrone, Muskat, Pfeffer", "qty": "Stärke ca. 50 g", "cat": "Fondue", "who": "", "done": false, "order": 4}, "i05": {"name": "Kirschwasser (optional, nicht in den alkoholfreien Topf)", "qty": "kleine Flasche", "cat": "Fondue", "who": "", "done": false, "order": 5}, "i06": {"name": "Brot", "qty": "ca. 2 kg", "cat": "Zum Dippen", "who": "", "done": false, "order": 6}, "i07": {"name": "Kleine Kartoffeln", "qty": "ca. 1,5 kg", "cat": "Zum Dippen", "who": "", "done": false, "order": 7}, "i08": {"name": "Gemüse, Birnen, saure Gurken", "qty": "nach Geschmack", "cat": "Zum Dippen", "who": "", "done": false, "order": 8}, "i09": {"name": "Çiğ Köfte", "qty": "", "cat": "Sonstiges", "who": "", "done": false, "order": 9}, "i10": {"name": "Beilagen zur Çiğ Köfte: Salatblätter, Zitronen, Granatapfelsoße, Wraps", "qty": "mit der Köfte abstimmen", "cat": "Sonstiges", "who": "", "done": false, "order": 10}, "i11": {"name": "Alkoholfreie Getränke (Saft, Wasser, Schorle)", "qty": "reichlich", "cat": "Getränke", "who": "", "done": false, "order": 11}, "i12": {"name": "Alkoholfreier Sekt zum Anstoßen", "qty": "2 Flaschen", "cat": "Getränke", "who": "", "done": false, "order": 12}, "i13": {"name": "Wein, Bier, Sekt", "qty": "nach Geschmack", "cat": "Getränke", "who": "", "done": false, "order": 13}, "i14": {"name": "Fondue-Töpfe mit Rechaud und Gabeln", "qty": "2 bis 3, einer davon alkoholfrei", "cat": "Ausstattung", "who": "", "done": false, "order": 14}, "i15": {"name": "Brennpaste oder Brennstoff", "qty": "passend zum Rechaud", "cat": "Ausstattung", "who": "", "done": false, "order": 15}, "i16": {"name": "Wunderkerzen und Deko", "qty": "", "cat": "Silvester", "who": "", "done": false, "order": 16}, "i17": {"name": "Kaffee (ganze Bohne)", "qty": "500g", "cat": "Getränke", "who": "", "done": false, "order": 17}, "i18": {"name": "Espresso Martini", "qty": "", "cat": "Getränke", "who": "", "done": false, "order": 18}};
 const CATS=["Fondue","Zum Dippen","Getränke","Ausstattung","Silvester","Sonstiges"];
 const $=id=>document.getElementById(id);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-CATS.forEach(c=>$("newcat").append(el("option",{value:c,textContent:c})));
+// Text nur ändern, wenn nötig. Immer als Text, nie als HTML.
+const text=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const [code,setup=""]=location.hash.slice(1).split("/");
 const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
-let items={},people=[],last="",saving=0;
-const say=t=>{$("msg").textContent=t};
+const itemPath=id=>"/items/"+encodeURIComponent(id);
+let items={},people=[],saving=0,rev=0,loading=false,ready=false,filter="all";
+let me="";try{me=localStorage.getItem("fondue-ich")||""}catch{}
+
+/* Daten */
 async function call(method,path,body){
-  const r=await fetch(url(path),{method,cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});
-  if(!r.ok){const e=new Error(method+" "+r.status);e.status=r.status;throw e}
-  return r.json();
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),15000);
+  try{
+    const r=await fetch(url(path),{method,cache:"no-store",signal:stop.signal,body:body===undefined?undefined:JSON.stringify(body)});
+    if(!r.ok){const e=new Error(method+" "+r.status);e.status=r.status;throw e}
+    return await r.json();
+  }finally{clearTimeout(t)}
 }
-const explain=e=>e.status===401||e.status===403?"Kein Zugriff. In Firebase fehlen noch die Regeln, oder der Link ist unvollständig.":"Keine Verbindung zur Liste. Ich versuche es gleich wieder.";
+const refused=e=>e.status===401||e.status===403;
+const explain=e=>refused(e)?"Kein Zugriff. In Firebase fehlen noch die Regeln, oder der Link ist unvollständig.":"Keine Verbindung zur Liste.";
 async function load(){
-  if(saving)return;
+  if(saving||loading)return;
+  loading=true;const at=rev;
   try{
     let data=await call("GET","");
     if(data===null){data={created:Date.now(),items:SEED};await call("PUT","",data)}
-    items=data.items||{};
-    people=Object.values(data.people||{});
-    const fresh=decodeURIComponent(setup).split(",").map(n=>n.trim().slice(0,30)).filter(Boolean);
-    if(!people.length&&fresh.length){await call("PUT","/people",fresh);people=fresh}
-    $("app").hidden=false;
-    if($("msg").dataset.err){say("");delete $("msg").dataset.err}
-    else if($("msg").textContent==="Liste wird geladen …")say("");
+    let ppl=Object.values(data.people||{}).filter(Boolean).map(String);
+    let names=setup;try{names=decodeURIComponent(setup)}catch{}
+    // Namen aus dem Link ergänzen: vorhandene bleiben, geschrieben wird nur, wenn einer fehlt
+    const merged=[...ppl];let nameErr=null;
+    for(const n of names.split(",").map(n=>n.trim().slice(0,30)))if(n&&n!=="+"&&!merged.some(p=>p.toLowerCase()===n.toLowerCase()))merged.push(n);
+    if(merged.length>ppl.length&&at===rev){
+      try{await call("PUT","/people",merged)}catch(e){console.error(e);nameErr=e}
+      ppl=merged;
+    }
+    if(at===rev){ // sonst wurde inzwischen etwas gespeichert, dann ist dieser Stand veraltet
+      items=data.items||{};people=ppl;ready=true;
+      $("state").hidden=true;$("app").hidden=$("tabs").hidden=$("bar").hidden=false;
+      render();
+    }
+    if(nameErr)text($("net").firstChild,"Die Namen aus dem Link sind noch nicht gespeichert. "+explain(nameErr));
+    $("net").hidden=!nameErr;
+  }catch(e){
+    console.error(e);
+    const t=explain(e)+(refused(e)?"":" Ich versuche es gleich wieder.");
+    if(ready){text($("net").firstChild,t);$("net").hidden=false}
+    else $("state").replaceChildren(el("strong",{textContent:"Liste nicht geladen"}),t);
+  }finally{loading=false;if(at!==rev)load()}
+}
+async function send(method,path,body){
+  saving++;rev++;
+  try{return await call(method,path,body)}finally{saving--;rev++}
+}
+// Sofort anzeigen, dann speichern. Klappt es nicht, alten Stand zeigen und Wiederholung anbieten.
+async function change(id,patch,undoable){
+  const it=items[id];
+  if(!it){toast("Diesen Posten hat inzwischen jemand gelöscht.");render();return}
+  const label=short(it.name),old={};
+  for(const k in patch)old[k]=it[k]??(k==="done"?false:"");
+  items[id]={...it,...patch};
+  render();
+  const gone=!rows.get(id)?.li.isConnected;
+  if(gone&&undoable)toast(patch.done?`${label} ist besorgt.`:patch.done===false?`${label} ist wieder offen.`:patch.who?`${patch.who} besorgt ${label}.`:`${label} ist wieder frei.`,"Rückgängig",()=>change(id,old));
+  else toast();
+  try{await send("PATCH",itemPath(id),patch)}
+  catch(e){
+    console.error(e);
+    if(items[id]){
+      const back={...items[id]};
+      for(const k in patch)if(back[k]===patch[k])back[k]=old[k];
+      items[id]=back;
+    }
     render();
-  }catch(e){console.error(e);$("msg").dataset.err="1";say(explain(e))}
-}
-async function write(method,path,body){
-  saving++;
-  try{await call(method,path,body);say("")}
-  catch(e){console.error(e);say("Nicht gespeichert. "+explain(e))}
-  finally{saving--;last="";load()}
-}
-function render(){
-  const all=Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({...i,id}));
-  const snap=JSON.stringify([all,people]);
-  if(snap===last||$("list").contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
-  last=snap;
-  const done=all.filter(i=>i.done).length;
-  $("fill").style.width=all.length?done/all.length*100+"%":"0";
-  $("count").textContent=`${done} von ${all.length} besorgt, ${all.filter(i=>!i.who&&!i.done).length} noch ohne Namen`;
-  const names=[...new Set([...people,...all.map(i=>i.who)].filter(Boolean))];
-  const out=[];
-  for(const c of CATS){
-    const rows=all.filter(i=>(CATS.includes(i.cat)?i.cat:"Sonstiges")===c).sort((a,b)=>(a.order||0)-(b.order||0));
-    if(!rows.length)continue;
-    out.push(el("h2",{textContent:c}),el("ul",{},...rows.map(i=>{
-      const path="/items/"+encodeURIComponent(i.id);
-      const box=el("input",{type:"checkbox",checked:!!i.done,id:"c-"+i.id});
-      box.onchange=()=>write("PATCH",path,{done:box.checked});
-      const label=el("label",{htmlFor:box.id},el("span",{className:"name",textContent:i.name}),el("span",{className:"qty",textContent:i.qty||""}));
-      const opt=(v,t=v)=>el("option",{value:v,textContent:t});
-      const who=el("select",{},opt("","Wer besorgt es?"),...names.map(n=>opt(n)),opt("+","Anderer Name …"));
-      who.value=i.who||"";who.setAttribute("aria-label","Wer besorgt "+i.name);
-      who.onchange=async()=>{
-        let v=who.value;who.blur();
-        if(v==="+"){
-          v=(prompt("Name?")||"").trim().slice(0,30);
-          if(!v||v==="+"){last="";render();return}
-          if(!names.includes(v))await write("PUT","/people",[...names,v]);
-        }
-        write("PATCH",path,{who:v});
-      };
-      const del=el("button",{className:"del",type:"button",textContent:"Löschen"});
-      del.onclick=()=>{if(del.textContent==="Löschen"){del.textContent="Wirklich?";setTimeout(()=>del.textContent="Löschen",4000)}else write("DELETE",path)};
-      return el("li",{className:i.done?"done":""},box,label,el("span"),el("div",{className:"row"},who,del));
-    })));
+    toast(`Nicht gespeichert: ${label}. ${explain(e)}`,"Erneut versuchen",()=>change(id,patch,undoable),true);
   }
-  $("list").replaceChildren(...out);
+  load();
 }
-$("add").onsubmit=e=>{
+async function remove(id){
+  const it=items[id];if(!it)return;
+  delete items[id];render();toast();
+  try{await send("DELETE",itemPath(id));toast(`${short(it.name)} ist gelöscht.`)}
+  catch(e){
+    console.error(e);items[id]=it;render();
+    toast(`Nicht gelöscht: ${short(it.name)}. ${explain(e)}`,"Erneut versuchen",()=>remove(id),true);
+  }
+  load();
+}
+
+/* Hinweise */
+const short=t=>{t=String(t);return "„"+(t.length>40?t.slice(0,38).trim()+" …":t)+"“"};
+let toastTimer;
+function toast(t,label,fn,err){
+  clearTimeout(toastTimer);
+  const b=$("toast");b.hidden=!t;if(!t)return;
+  b.classList.toggle("err",!!err);
+  text(b.firstChild,t);
+  $("act").hidden=!label;text($("act"),label||"");
+  $("act").onclick=()=>{b.hidden=true;fn()};
+  $("shut").hidden=!!label&&!err;
+  if(!err)toastTimer=setTimeout(()=>b.hidden=true,6000);
+}
+$("shut").onclick=()=>toast();
+
+/* Anzeige */
+const all=()=>Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({id,name:String(i.name),qty:String(i.qty??""),cat:CATS.includes(i.cat)?i.cat:"Sonstiges",who:String(i.who||""),done:!!i.done,order:+i.order||0}));
+const allNames=()=>[...new Set([...people,...all().map(i=>i.who)].filter(Boolean))];
+const isFree=i=>!i.who&&!i.done;
+const shown=i=>filter==="all"||(filter==="free"?isFree(i):!!me&&i.who===me);
+const rows=new Map(),groups=new Map();
+const BIN='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h13M7 4V2.2h4V4M4 4.5l.8 11h8.4l.8-11M7.4 7.5v5M10.6 7.5v5"/></svg>';
+
+// Ein Namensfeld: sichtbares Etikett, darüber unsichtbar das echte Auswahlfeld
+function picker(onpick){
+  const label=el("i"),sel=el("select"),box=el("span",{className:"pick"},el("span",{},label),sel);
+  box.firstChild.setAttribute("aria-hidden","true");
+  let value="",snap="";
+  sel.onchange=()=>{const v=sel.value;sel.value=value;sel.blur();onpick(v)};
+  sel.onblur=()=>setTimeout(render,300); // verschobene Aktualisierung nachholen
+  return{box,sel,set(v,empty,aria){
+    const names=allNames();if(v&&!names.includes(v))names.push(v);
+    if(names.includes(me))names.unshift(...names.splice(names.indexOf(me),1));
+    const s=JSON.stringify([names,empty]);
+    if(s!==snap){snap=s;sel.replaceChildren(...[["",empty],...names.map(n=>[n,n]),["+","Anderer Name …"]].map(([value,textContent])=>el("option",{value,textContent})))}
+    value=v;if(sel.value!==v)sel.value=v;
+    text(label,v||empty);sel.setAttribute("aria-label",aria);
+    box.classList.toggle("free",!v);box.classList.toggle("mine",!!v&&v===me);
+  }};
+}
+function makeRow(id){
+  const box=el("input",{type:"checkbox",id:"c-"+id}),name=el("label",{className:"name",htmlFor:box.id}),qty=el("label",{className:"qty",htmlFor:box.id});
+  box.onchange=()=>change(id,{done:box.checked},true);
+  const who=picker(v=>v==="+"?askName(id):change(id,{who:v},true));
+  const del=el("button",{type:"button",className:"del",innerHTML:BIN});
+  del.onclick=()=>{toDelete=id;text($("tdel"),`${short(items[id]?.name||"Posten")} löschen?`);$("ddel").showModal()};
+  const li=el("li",{},box,name,del,el("div",{className:"meta"},qty,who.box));
+  return{li,update(i){
+    if(box.checked!==i.done)box.checked=i.done;
+    text(name,i.name);text(qty,i.qty);
+    li.classList.toggle("done",i.done);
+    who.set(i.who,i.done?"Ohne Namen":"Noch frei","Wer besorgt "+i.name);
+    if(del.title!==i.name){del.title=i.name;del.setAttribute("aria-label",i.name+" löschen")}
+  }};
+}
+// Kinder in Reihenfolge bringen, ohne passende Elemente anzufassen
+function arrange(parent,want){
+  const keep=new Set(want);
+  for(const c of [...parent.children])if(!keep.has(c))c.remove();
+  want.forEach((c,n)=>{if(parent.children[n]!==c)parent.insertBefore(c,parent.children[n]||null)});
+}
+const mine=picker(v=>v==="+"?askName(null):setMe(v));
+$("who").append(mine.box);
+function setMe(v){me=v;try{localStorage.setItem("fondue-ich",v)}catch{}render()}
+
+function render(){
+  if(!ready)return;
+  const list=all(),done=list.filter(i=>i.done).length;
+  text($("count"),!list.length?"":done===list.length?"Alles besorgt. Guten Rutsch!":`${done} von ${list.length} besorgt`);
+  $("fork").style.setProperty("--p",list.length?done/list.length:0);
+  const n={all:list.length,free:list.filter(isFree).length,mine:me?list.filter(i=>i.who===me).length:""};
+  for(const b of $("tabs").children){text(b.lastChild,n[b.dataset.f]===""?"":" "+n[b.dataset.f]);b.setAttribute("aria-pressed",String(b.dataset.f===filter))}
+  // Solange ein Auswahlfeld offen sein kann, bleibt die Liste unberührt
+  const act=document.activeElement;
+  if(act?.tagName==="SELECT")return;
+
+  const edge=document.querySelector("nav").getBoundingClientRect().bottom;
+  let anchor=null,before=0;
+  if(scrollY>0)for(const li of $("list").querySelectorAll("li")){const r=li.getBoundingClientRect();if(r.bottom>edge+20&&list.some(i=>shown(i)&&"c-"+i.id===li.firstChild.id)){anchor=li;before=r.top;break}}
+
+  const secs=[];
+  for(const c of CATS){
+    const inCat=list.filter(i=>i.cat===c),vis=inCat.filter(shown).sort((a,b)=>a.order-b.order);
+    if(!vis.length)continue;
+    if(!groups.has(c)){const s=el("small"),ul=el("ul");groups.set(c,{s,ul,sec:el("section",{},el("h2",{},c,s),ul)})}
+    const g=groups.get(c);
+    text(g.s,filter==="free"?"":`${vis.filter(i=>i.done).length} von ${vis.length}`);
+    arrange(g.ul,vis.map(i=>{if(!rows.has(i.id))rows.set(i.id,makeRow(i.id));const r=rows.get(i.id);r.update(i);return r.li}));
+    secs.push(g.sec);
+  }
+  arrange($("list"),secs);
+  for(const id of rows.keys())if(!items[id])rows.delete(id);
+
+  $("who").hidden=filter!=="mine";
+  mine.set(me,"Name wählen","Wessen Posten anzeigen?");
+  const empty=!list.length?["Die Liste ist leer.","Tragt ein, was besorgt werden soll.",""]:secs.length?null:
+    filter==="free"?["Alles vergeben.","Für jeden offenen Posten steht ein Name.",""]:
+    !me?["Wer bist du?","Wähle oben deinen Namen, dann siehst du hier deine Posten.",""]:
+    ["Noch nichts für dich.","Such dir einen freien Posten aus.","Freie Posten ansehen"];
+  $("none").hidden=!empty;
+  const key=JSON.stringify(empty);
+  if(empty&&$("none").dataset.k!==key){
+    $("none").dataset.k=key;
+    $("none").replaceChildren(el("strong",{textContent:empty[0]}),empty[1]);
+    if(empty[2])$("none").append(el("br"),el("button",{type:"button",className:"btn",textContent:empty[2],onclick:()=>show("free")}));
+  }
+  if(anchor?.isConnected){const d=anchor.getBoundingClientRect().top-before;if(Math.abs(d)>.5)scrollBy({top:d,behavior:"instant"})}
+}
+function show(f){
+  filter=f;document.activeElement?.tagName==="SELECT"&&document.activeElement.blur();
+  render();
+  const top=document.querySelector("header").offsetHeight;
+  if(scrollY>top)scrollTo(0,top);
+}
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.f)};
+// Android lässt den Fokus nach dem Schließen auf dem Auswahlfeld. Der nächste Tipp daneben löst ihn.
+document.addEventListener("pointerdown",e=>{const a=document.activeElement;if(a?.tagName==="SELECT"&&e.target!==a)a.blur()},true);
+
+/* Blätter */
+let toDelete=null,nameFor=null;
+const drafts=new Map(); // Inhalt -> Kennung eines Versuchs ohne Bestätigung
+for(const d of document.querySelectorAll("dialog")){
+  let down=false;
+  d.onpointerdown=e=>down=e.target===d&&out(d,e);
+  d.onclick=e=>{if(e.target.closest("[data-close]")||down&&e.target===d&&out(d,e))d.close();down=false};
+}
+const out=(d,e)=>{const r=d.getBoundingClientRect();return e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right};
+const fail=(form,t)=>{const p=form.querySelector(".err-line");p.hidden=!t;text(p,t||"");if(t)p.scrollIntoView({block:"nearest"})};
+const busy=(form,on,t)=>{const b=form.querySelector(".btn:not([data-close])");b.disabled=on;text(b,on?"Speichert …":t)};
+// Blatt über die Bildschirmtastatur heben (iOS verkleinert nur den sichtbaren Bereich)
+const vv=window.visualViewport;
+if(vv){const fit=()=>{const s=document.documentElement.style,k=innerWidth<900&&vv.scale<1.05?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;s.setProperty("--kb",k+"px");s.setProperty("--vh",vv.height+"px")};vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit()}
+
+CATS.forEach((c,n)=>$("newcat").append(el("label",{},el("input",{type:"radio",name:"cat",value:c,checked:!n}),el("span",{textContent:c}))));
+$("open").onclick=()=>{fail($("add"));$("dadd").showModal();$("newname").focus()};
+$("add").onsubmit=async e=>{
   e.preventDefault();
-  const name=$("newname").value.trim();if(!name)return;
-  write("PUT","/items/x"+Date.now()+Math.floor(Math.random()*1000),{name,qty:$("newqty").value.trim(),cat:$("newcat").value,who:"",done:false,order:Date.now()});
-  $("newname").value=$("newqty").value="";
+  const f=$("add"),name=$("newname").value.trim();
+  if(f.querySelector(".btn:not([data-close])").disabled)return;
+  if(!name){fail(f,"Bitte eintragen, was fehlt.");$("newname").focus();return}
+  // Nur derselbe Inhalt behält beim neuen Versuch seine Kennung. Geänderter Inhalt ist ein neuer Posten.
+  const qty=$("newqty").value.trim(),cat=f.elements.cat.value,key=JSON.stringify([name,qty,cat]),retry=drafts.has(key);
+  if(!retry)drafts.set(key,{id:"x"+Date.now()+Math.floor(Math.random()*1000),order:Date.now()});
+  const {id,order}=drafts.get(key);
+  let item={name,qty,cat,who:"",done:false,order};
+  fail(f);busy(f,true);
+  try{
+    // Kam der erste Versuch doch an, den Posten so lassen (vielleicht hat ihn schon jemand übernommen)
+    const there=retry?await call("GET",itemPath(id)):null;
+    if(there?.name)item=there;else await send("PUT",itemPath(id),item);
+    drafts.delete(key);items[id]=item;
+    if($("newname").value.trim()===name)$("newname").value=$("newqty").value="";
+    $("dadd").close();
+    if(filter==="mine")filter="all";
+    render();toast(`${short(name)} steht auf der Liste.`);
+    const li=rows.get(id)?.li;
+    if(li){li.scrollIntoView({block:"center"});li.classList.add("flash");setTimeout(()=>li.classList.remove("flash"),2300)}
+  }catch(err){
+    console.error(err);
+    const t="Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.";
+    fail(f,t);if(!$("dadd").open)toast(t,"Öffnen",()=>$("dadd").showModal(),true);
+  }finally{busy(f,false,"Hinzufügen");load()}
 };
+function askName(id){nameFor=id;fail($("nameform"));$("dname").showModal();$("pname").focus()}
+$("nameform").onsubmit=async e=>{
+  e.preventDefault();
+  const f=$("nameform"),names=allNames(),id=nameFor;
+  if(f.querySelector(".btn:not([data-close])").disabled)return;
+  let v=$("pname").value.trim().slice(0,30);
+  if(!v||v==="+"){fail(f,"Bitte einen Namen eintragen.");$("pname").focus();return}
+  v=names.find(n=>n.toLowerCase()===v.toLowerCase())||v;
+  fail(f);busy(f,true);
+  try{
+    if(!names.includes(v)){await send("PUT","/people",[...names,v]);people=[...names,v]}
+    $("pname").value="";$("dname").close();
+    id===null?setMe(v):change(id,{who:v},true);
+  }catch(err){
+    console.error(err);
+    const t="Nicht gespeichert. "+explain(err)+" Der Name bleibt stehen.";
+    fail(f,t);if(!$("dname").open)toast(t,"Öffnen",()=>$("dname").showModal(),true);
+  }finally{busy(f,false,"Übernehmen");load()}
+};
+$("delyes").onclick=()=>{$("ddel").close();remove(toDelete)};
+
 if(/^[a-f0-9]{32}$/.test(code)){load();setInterval(()=>{if(!document.hidden)load()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
-else say("Bitte öffne den vollständigen Link aus der Gruppe.");
+else $("state").replaceChildren(el("strong",{textContent:"Der Link ist unvollständig."}),"Bitte öffne den vollständigen Link aus der Gruppe.");
 window.addEventListener("hashchange",()=>location.reload());
 </script>
 </body></html>
