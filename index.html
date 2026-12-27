@@ -32,7 +32,6 @@ form{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 form input{flex:1 1 140px}
 .note{margin-top:24px;color:var(--mut);font-size:.9rem}
 #msg{color:var(--accent);font-weight:600}
-.row input{flex:1}
 </style>
 </head><body style="margin:0">
 <main>
@@ -43,7 +42,6 @@ form input{flex:1 1 140px}
 <p id="msg" role="status">Liste wird geladen …</p>
 <div id="app" hidden>
 <div id="list"></div>
-<datalist id="people"></datalist>
 <h2>Etwas ergänzen</h2>
 <form id="add">
 <input id="newname" placeholder="Was fehlt?" required maxlength="80" aria-label="Was fehlt?">
@@ -51,7 +49,7 @@ form input{flex:1 1 140px}
 <select id="newcat" aria-label="Kategorie"></select>
 <button>Hinzufügen</button>
 </form>
-<p class="note">Tragt hinter einem Posten euren Namen ein und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p>
+<p class="note">Wählt bei einem Posten euren Namen aus und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p>
 </div>
 </main>
 <script>
@@ -61,9 +59,9 @@ const CATS=["Fondue","Zum Dippen","Getränke","Ausstattung","Silvester","Sonstig
 const $=id=>document.getElementById(id);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 CATS.forEach(c=>$("newcat").append(el("option",{value:c,textContent:c})));
-const code=location.hash.slice(1);
+const [code,setup=""]=location.hash.slice(1).split("/");
 const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
-let items={},last="",saving=0;
+let items={},people=[],last="",saving=0;
 const say=t=>{$("msg").textContent=t};
 async function call(method,path,body){
   const r=await fetch(url(path),{method,cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});
@@ -77,6 +75,9 @@ async function load(){
     let data=await call("GET","");
     if(data===null){data={created:Date.now(),items:SEED};await call("PUT","",data)}
     items=data.items||{};
+    people=Object.values(data.people||{});
+    const fresh=decodeURIComponent(setup).split(",").map(n=>n.trim().slice(0,30)).filter(Boolean);
+    if(!people.length&&fresh.length){await call("PUT","/people",fresh);people=fresh}
     $("app").hidden=false;
     if($("msg").dataset.err){say("");delete $("msg").dataset.err}
     else if($("msg").textContent==="Liste wird geladen …")say("");
@@ -91,13 +92,13 @@ async function write(method,path,body){
 }
 function render(){
   const all=Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({...i,id}));
-  const snap=JSON.stringify(all);
-  if(snap===last||$("list").contains(document.activeElement)&&document.activeElement.type==="text")return;
+  const snap=JSON.stringify([all,people]);
+  if(snap===last||$("list").contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
   last=snap;
   const done=all.filter(i=>i.done).length;
   $("fill").style.width=all.length?done/all.length*100+"%":"0";
   $("count").textContent=`${done} von ${all.length} besorgt, ${all.filter(i=>!i.who&&!i.done).length} noch ohne Namen`;
-  $("people").replaceChildren(...[...new Set(all.map(i=>i.who).filter(Boolean))].map(p=>el("option",{value:p})));
+  const names=[...new Set([...people,...all.map(i=>i.who)].filter(Boolean))];
   const out=[];
   for(const c of CATS){
     const rows=all.filter(i=>(CATS.includes(i.cat)?i.cat:"Sonstiges")===c).sort((a,b)=>(a.order||0)-(b.order||0));
@@ -107,9 +108,18 @@ function render(){
       const box=el("input",{type:"checkbox",checked:!!i.done,id:"c-"+i.id});
       box.onchange=()=>write("PATCH",path,{done:box.checked});
       const label=el("label",{htmlFor:box.id},el("span",{className:"name",textContent:i.name}),el("span",{className:"qty",textContent:i.qty||""}));
-      const who=el("input",{type:"text",value:i.who||"",placeholder:"Wer besorgt es?",maxLength:30});
-      who.setAttribute("list","people");who.setAttribute("aria-label","Wer besorgt "+i.name);
-      who.onchange=()=>{const v=who.value.trim();who.blur();write("PATCH",path,{who:v})};
+      const opt=(v,t=v)=>el("option",{value:v,textContent:t});
+      const who=el("select",{},opt("","Wer besorgt es?"),...names.map(n=>opt(n)),opt("+","Anderer Name …"));
+      who.value=i.who||"";who.setAttribute("aria-label","Wer besorgt "+i.name);
+      who.onchange=async()=>{
+        let v=who.value;who.blur();
+        if(v==="+"){
+          v=(prompt("Name?")||"").trim().slice(0,30);
+          if(!v||v==="+"){last="";render();return}
+          if(!names.includes(v))await write("PUT","/people",[...names,v]);
+        }
+        write("PATCH",path,{who:v});
+      };
       const del=el("button",{className:"del",type:"button",textContent:"Löschen"});
       del.onclick=()=>{if(del.textContent==="Löschen"){del.textContent="Wirklich?";setTimeout(()=>del.textContent="Löschen",4000)}else write("DELETE",path)};
       return el("li",{className:i.done?"done":""},box,label,el("span"),el("div",{className:"row"},who,del));
