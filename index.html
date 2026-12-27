@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Silvester-Fondue</title>
+<style>
+/* Layout: eine Spalte, Fortschritt oben, Liste nach Kategorien */
+:root{--bg:#f3f5f9;--card:#fff;--fg:#18203a;--mut:#59627a;--line:#d8dde8;--accent:#8a5a00;--cheese:#f2b821;--ok:#1f7a4d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10162b;--card:#1a2240;--fg:#eef1fa;--mut:#a3adca;--line:#2e385e;--accent:#f5c542;--cheese:#f5c542;--ok:#5fd098;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10162b;--card:#1a2240;--fg:#eef1fa;--mut:#a3adca;--line:#2e385e;--accent:#f5c542;--cheese:#f5c542;--ok:#5fd098;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 Inter,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 2.1rem/1.1 Fraunces,Georgia,serif;margin:0 0 4px}
+h2{font:600 1.15rem Fraunces,Georgia,serif;color:var(--accent);margin:24px 0 8px}
+.sub{color:var(--mut);margin:0 0 16px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--cheese)}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;box-sizing:border-box;min-width:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--ok)}
+li.done .name{text-decoration:line-through;color:var(--mut)}
+.qty{display:block;font-size:.85rem;color:var(--mut)}
+.row{grid-column:2/4;display:flex;gap:8px;justify-content:space-between}
+.row select{flex:1}
+.del{border:0;background:none;color:var(--mut);min-height:36px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+form input{flex:1 1 140px}
+.note{margin-top:24px;color:var(--mut);font-size:.9rem}
+#msg{color:var(--accent);font-weight:600}
+.row input{flex:1}
+</style>
+</head><body style="margin:0">
+<main>
+<h1>Silvester-Fondue</h1>
+<p class="sub">Donnerstag, 31. Dezember</p>
+<div class="bar"><i id="fill"></i></div>
+<p id="count" class="sub" style="margin-top:6px"></p>
+<p id="msg" role="status">Liste wird geladen …</p>
+<div id="app" hidden>
+<div id="list"></div>
+<datalist id="people"></datalist>
+<h2>Etwas ergänzen</h2>
+<form id="add">
+<input id="newname" placeholder="Was fehlt?" required maxlength="80" aria-label="Was fehlt?">
+<input id="newqty" placeholder="Menge" maxlength="40" aria-label="Menge">
+<select id="newcat" aria-label="Kategorie"></select>
+<button>Hinzufügen</button>
+</form>
+<p class="note">Tragt hinter einem Posten euren Namen ein und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p>
+</div>
+</main>
+<script>
+const DB="https://silvester-fondue-default-rtdb.europe-west1.firebasedatabase.app";
+const SEED={"i01": {"name": "Käse für Fondue (z. B. Gruyère und Vacherin)", "qty": "ca. 2 kg", "cat": "Fondue", "who": "", "done": false, "order": 1}, "i02": {"name": "Trockener Weißwein", "qty": "ca. 0,7 l, für die Töpfe mit Wein", "cat": "Fondue", "who": "", "done": false, "order": 2}, "i03": {"name": "Apfelsaft oder alkoholfreier Weißwein", "qty": "ca. 0,5 l, für den alkoholfreien Topf", "cat": "Fondue", "who": "", "done": false, "order": 3}, "i04": {"name": "Speisestärke, Knoblauch, Zitrone, Muskat, Pfeffer", "qty": "Stärke ca. 50 g", "cat": "Fondue", "who": "", "done": false, "order": 4}, "i05": {"name": "Kirschwasser (optional, nicht in den alkoholfreien Topf)", "qty": "kleine Flasche", "cat": "Fondue", "who": "", "done": false, "order": 5}, "i06": {"name": "Brot", "qty": "ca. 2 kg", "cat": "Zum Dippen", "who": "", "done": false, "order": 6}, "i07": {"name": "Kleine Kartoffeln", "qty": "ca. 1,5 kg", "cat": "Zum Dippen", "who": "", "done": false, "order": 7}, "i08": {"name": "Gemüse, Birnen, saure Gurken", "qty": "nach Geschmack", "cat": "Zum Dippen", "who": "", "done": false, "order": 8}, "i09": {"name": "Çiğ Köfte", "qty": "", "cat": "Sonstiges", "who": "", "done": false, "order": 9}, "i10": {"name": "Beilagen zur Çiğ Köfte: Salatblätter, Zitronen, Granatapfelsoße, Wraps", "qty": "mit der Köfte abstimmen", "cat": "Sonstiges", "who": "", "done": false, "order": 10}, "i11": {"name": "Alkoholfreie Getränke (Saft, Wasser, Schorle)", "qty": "reichlich", "cat": "Getränke", "who": "", "done": false, "order": 11}, "i12": {"name": "Alkoholfreier Sekt zum Anstoßen", "qty": "2 Flaschen", "cat": "Getränke", "who": "", "done": false, "order": 12}, "i13": {"name": "Wein, Bier, Sekt", "qty": "nach Geschmack", "cat": "Getränke", "who": "", "done": false, "order": 13}, "i14": {"name": "Fondue-Töpfe mit Rechaud und Gabeln", "qty": "2 bis 3, einer davon alkoholfrei", "cat": "Ausstattung", "who": "", "done": false, "order": 14}, "i15": {"name": "Brennpaste oder Brennstoff", "qty": "passend zum Rechaud", "cat": "Ausstattung", "who": "", "done": false, "order": 15}, "i16": {"name": "Wunderkerzen und Deko", "qty": "", "cat": "Silvester", "who": "", "done": false, "order": 16}, "i17": {"name": "Kaffee (ganze Bohne)", "qty": "500g", "cat": "Getränke", "who": "", "done": false, "order": 17}, "i18": {"name": "Espresso Martini", "qty": "", "cat": "Getränke", "who": "", "done": false, "order": 18}};
+const CATS=["Fondue","Zum Dippen","Getränke","Ausstattung","Silvester","Sonstiges"];
+const $=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+CATS.forEach(c=>$("newcat").append(el("option",{value:c,textContent:c})));
+const code=location.hash.slice(1);
+const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
+let items={},last="",saving=0;
+const say=t=>{$("msg").textContent=t};
+async function call(method,path,body){
+  const r=await fetch(url(path),{method,cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok){const e=new Error(method+" "+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+const explain=e=>e.status===401||e.status===403?"Kein Zugriff. In Firebase fehlen noch die Regeln, oder der Link ist unvollständig.":"Keine Verbindung zur Liste. Ich versuche es gleich wieder.";
+async function load(){
+  if(saving)return;
+  try{
+    let data=await call("GET","");
+    if(data===null){data={created:Date.now(),items:SEED};await call("PUT","",data)}
+    items=data.items||{};
+    $("app").hidden=false;
+    if($("msg").dataset.err){say("");delete $("msg").dataset.err}
+    else if($("msg").textContent==="Liste wird geladen …")say("");
+    render();
+  }catch(e){console.error(e);$("msg").dataset.err="1";say(explain(e))}
+}
+async function write(method,path,body){
+  saving++;
+  try{await call(method,path,body);say("")}
+  catch(e){console.error(e);say("Nicht gespeichert. "+explain(e))}
+  finally{saving--;last="";load()}
+}
+function render(){
+  const all=Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({...i,id}));
+  const snap=JSON.stringify(all);
+  if(snap===last||$("list").contains(document.activeElement)&&document.activeElement.type==="text")return;
+  last=snap;
+  const done=all.filter(i=>i.done).length;
+  $("fill").style.width=all.length?done/all.length*100+"%":"0";
+  $("count").textContent=`${done} von ${all.length} besorgt, ${all.filter(i=>!i.who&&!i.done).length} noch ohne Namen`;
+  $("people").replaceChildren(...[...new Set(all.map(i=>i.who).filter(Boolean))].map(p=>el("option",{value:p})));
+  const out=[];
+  for(const c of CATS){
+    const rows=all.filter(i=>(CATS.includes(i.cat)?i.cat:"Sonstiges")===c).sort((a,b)=>(a.order||0)-(b.order||0));
+    if(!rows.length)continue;
+    out.push(el("h2",{textContent:c}),el("ul",{},...rows.map(i=>{
+      const path="/items/"+encodeURIComponent(i.id);
+      const box=el("input",{type:"checkbox",checked:!!i.done,id:"c-"+i.id});
+      box.onchange=()=>write("PATCH",path,{done:box.checked});
+      const label=el("label",{htmlFor:box.id},el("span",{className:"name",textContent:i.name}),el("span",{className:"qty",textContent:i.qty||""}));
+      const who=el("input",{type:"text",value:i.who||"",placeholder:"Wer besorgt es?",maxLength:30});
+      who.setAttribute("list","people");who.setAttribute("aria-label","Wer besorgt "+i.name);
+      who.onchange=()=>{const v=who.value.trim();who.blur();write("PATCH",path,{who:v})};
+      const del=el("button",{className:"del",type:"button",textContent:"Löschen"});
+      del.onclick=()=>{if(del.textContent==="Löschen"){del.textContent="Wirklich?";setTimeout(()=>del.textContent="Löschen",4000)}else write("DELETE",path)};
+      return el("li",{className:i.done?"done":""},box,label,el("span"),el("div",{className:"row"},who,del));
+    })));
+  }
+  $("list").replaceChildren(...out);
+}
+$("add").onsubmit=e=>{
+  e.preventDefault();
+  const name=$("newname").value.trim();if(!name)return;
+  write("PUT","/items/x"+Date.now()+Math.floor(Math.random()*1000),{name,qty:$("newqty").value.trim(),cat:$("newcat").value,who:"",done:false,order:Date.now()});
+  $("newname").value=$("newqty").value="";
+};
+if(/^[a-f0-9]{32}$/.test(code)){load();setInterval(()=>{if(!document.hidden)load()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
+else say("Bitte öffne den vollständigen Link aus der Gruppe.");
+window.addEventListener("hashchange",()=>location.reload());
+</script>
+</body></html>
