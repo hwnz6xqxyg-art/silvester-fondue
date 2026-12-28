@@ -116,6 +116,9 @@ label.grow{cursor:pointer;min-height:44px}
 #costs .out b{color:var(--mut);font-weight:500}
 nav .sep{flex:none;width:2px;margin:12px 2px;background:var(--night);opacity:.3}
 .payer{display:flex;margin-bottom:16px}
+.cats.ppl input:checked+span::before{content:"✓";margin-right:6px}
+.cats.ppl input:not(:checked)+span{color:var(--mut)}
+legend em{font-style:normal;font-weight:500;color:var(--mut)}
 .lab{font-weight:600;margin-bottom:5px}
 .payer .pick{max-width:100%}
 .payer .pick span{height:40px;border-radius:20px;font-size:1.0625rem}
@@ -225,6 +228,7 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <input class="in" id="camount" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
 <div class="lab">Wer hat bezahlt?</div>
 <div class="payer" id="cpayer"></div>
+<fieldset><legend>Für wen? <em id="cforn"></em></legend><div class="cats ppl" id="cfor"></div></fieldset>
 <p class="err-line" role="alert" hidden></p>
 <div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
 </form></dialog>
@@ -369,7 +373,7 @@ $("shut").onclick=()=>toast();
 
 /* Anzeige */
 const all=()=>Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({id,name:String(i.name),qty:String(i.qty??""),cat:CATS.includes(i.cat)?i.cat:"Sonstiges",who:String(i.who||""),done:!!i.done,order:+i.order||0}));
-const allNames=()=>[...new Set([...people,...all().map(i=>i.who),...costList().flatMap(c=>[c.by,c.to])].filter(Boolean))];
+const allNames=()=>[...new Set([...people,...all().map(i=>i.who),...costList().flatMap(c=>[c.by,c.to,...c.for||[]])].filter(Boolean))];
 const isFree=i=>!i.who&&!i.done;
 const shown=i=>filter==="all"||(filter==="free"?isFree(i):!!me&&i.who===me);
 const rows=new Map(),groups=new Map();
@@ -575,22 +579,33 @@ function toCents(t){
   if(!/^\d{1,5}([.,]\d{1,2})?$/.test(t))return 0;
   const[a,b=""]=t.split(/[.,]/);return +a*100+ +b.padEnd(2,"0");
 }
-// Ausgabe: {what,cents,by,at}. Rückzahlung: {to,cents,by,at}
-function costList(){return Object.entries(costs).filter(([,c])=>c&&Number.isInteger(c.cents)&&c.cents>0&&c.by&&c.at&&(c.what||c.to)).map(([id,c])=>({id,what:String(c.what||""),cents:c.cents,by:String(c.by),to:String(c.to||""),at:+c.at||0})).sort((a,b)=>b.at-a.at||(a.id<b.id?-1:1))}
-// Gleiche Anteile an der Gesamtsumme. Übrige Cent gehen einzeln an die Ersten im Alphabet.
+// Ausgabe: {what,cents,by,at,for?}. for nennt die Beteiligten, ohne for teilen alle Angehakten. Rückzahlung: {to,cents,by,at}
+const forOf=c=>{const f=c?.for?Object.values(c.for).filter(Boolean).map(String).sort():[];return f.length?f:null};
+function costList(){return Object.entries(costs).filter(([,c])=>c&&Number.isInteger(c.cents)&&c.cents>0&&c.by&&c.at&&(c.what||c.to)).map(([id,c])=>({id,what:String(c.what||""),cents:c.cents,by:String(c.by),to:String(c.to||""),for:forOf(c),at:+c.at||0})).sort((a,b)=>b.at-a.at||(a.id<b.id?-1:1))}
+// Ausgaben mit denselben Beteiligten werden zusammen geteilt. Übrige Cent bekommt, wer bisher am wenigsten davon hat, dann nach Alphabet.
 function settle(names,out,list){
-  const paid=new Map(names.map(n=>[n,0])),bal=new Map(paid),add=(m,n,c)=>m.set(n,(m.get(n)||0)+c);
-  let total=0;
+  const paid=new Map(names.map(n=>[n,0])),bal=new Map(paid),part=new Map(paid),extra=new Map(paid),add=(m,n,c)=>m.set(n,(m.get(n)||0)+c);
+  const group=names.filter(n=>!out(n)).sort(),pots=new Map();
+  let total=0,stuck=false;
   for(const c of list){
     add(bal,c.by,c.cents);
-    if(c.to)add(bal,c.to,-c.cents);else{add(paid,c.by,c.cents);total+=c.cents}
+    if(c.to){add(bal,c.to,-c.cents);continue}
+    add(paid,c.by,c.cents);total+=c.cents;
+    const who=c.for?[...c.for].sort():group,k=JSON.stringify(who);
+    if(!who.length){stuck=true;continue}
+    if(!pots.has(k))pots.set(k,{who,sum:0});
+    pots.get(k).sum+=c.cents;
   }
-  const group=names.filter(n=>!out(n)).sort(),share=group.length?Math.floor(total/group.length):0,rest=group.length?total-share*group.length:0;
-  group.forEach((n,k)=>add(bal,n,-share-(k<rest?1:0)));
+  for(const k of [...pots.keys()].sort()){
+    const{who,sum}=pots.get(k),share=Math.floor(sum/who.length),rest=sum-share*who.length;
+    const more=new Set([...who].sort((a,b)=>(extra.get(a)||0)-(extra.get(b)||0)||(a<b?-1:1)).slice(0,rest));
+    for(const n of who){const c=share+(more.has(n)?1:0);if(more.has(n))add(extra,n,1);add(part,n,c);add(bal,n,-c)}
+  }
+  const equal=pots.size<2&&!list.some(c=>!c.to&&c.for),rest=group.length?total%group.length:0;
   // Schulden und Guthaben in fester Namensreihenfolge aneinanderlegen. Ist eine Zahlung abgehakt,
   // schrumpfen beide Seiten an derselben Stelle, und alle übrigen Zahlungen bleiben, wie sie waren.
   const moves=[];
-  if(group.length){
+  if(!stuck){
     const open=[...bal].map(([n,c])=>({n,c})).sort((a,b)=>a.n<b.n?-1:1),owe=open.filter(o=>o.c<0),get=open.filter(o=>o.c>0);
     for(let i=0,k=0;i<owe.length&&k<get.length;){
       const c=Math.min(-owe[i].c,get[k].c);
@@ -599,12 +614,18 @@ function settle(names,out,list){
       if(!owe[i].c)i++;if(!get[k].c)k++;
     }
   }
-  return{total,group,share,rest,paid,bal,moves};
+  return{total,group,rest,equal,stuck,part,paid,bal,moves};
 }
 const isOut=n=>!!nosplit[nameKey(n)];
 const ledger=()=>settle(allNames(),isOut,costList());
 const signed=c=>(c>0?"+":c<0?"−":"")+euro(Math.abs(c));
 
+const und=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" und "+a.at(-1);
+function forText(f){
+  if(!f)return"für alle";
+  const group=allNames().filter(n=>!isOut(n)),without=group.filter(n=>!f.includes(n)),extra=f.some(n=>!group.includes(n));
+  return!extra&&!without.length?"für "+und(f):!extra&&without.length<=2&&without.length<f.length?"ohne "+und(without):"nur für "+und(f);
+}
 let costSnap="";
 function renderCosts(){
   const list=costList(),L=ledger(),names=allNames(),n=L.group.length;
@@ -619,7 +640,7 @@ function renderCosts(){
   const spent=list.filter(c=>!c.to),back=list.filter(c=>c.to);
   const out=[];
 
-  const per=!n?"Niemand teilt mit":`${n} ${n===1?"Person":"Personen"}, je ${L.rest?"ca. ":""}${euro(Math.round(L.total/n))}`;
+  const per=L.stuck||!n&&!L.total?"Niemand teilt mit":!L.equal?"Anteile je nach Ausgabe":`${n} ${n===1?"Person":"Personen"}, je ${L.rest?"ca. ":""}${euro(Math.round(L.total/n))}`;
   const first=el("section",{},el("p",{className:"sum"},el("strong",{textContent:euro(L.total)}),el("span",{textContent:per})));
   if(L.moves.length){
     first.append(el("h2",{},"Wer zahlt wem"),el("p",{className:"hint",textContent:"Zwischenstand. Überweist erst, wenn alle Ausgaben eingetragen sind."}),
@@ -629,7 +650,7 @@ function renderCosts(){
         b.onclick=()=>markPaid(m,b);
         return li("m:"+m.from+">"+m.to,el("div",{className:"grow"},el("b",{textContent:`${m.from} an ${m.to}`})),el("span",{className:"eur",textContent:euro(m.cents)}),b);
       })));
-  }else first.append(el("p",{className:"hint",textContent:!list.length?"Noch keine Ausgaben. Tragt ein, was ihr bezahlt habt, dann steht hier, wer wem etwas schuldet.":!n?"Wählt unten aus, wer sich die Kosten teilt.":"Alles ausgeglichen."}));
+  }else first.append(el("p",{className:"hint",textContent:!list.length?"Noch keine Ausgaben. Tragt ein, was ihr bezahlt habt, dann steht hier, wer wem etwas schuldet.":L.stuck?"Wählt unten aus, wer sich die Kosten teilt.":"Alles ausgeglichen."}));
   out.push(first);
 
   const bin=(c,title,info)=>{
@@ -637,8 +658,8 @@ function renderCosts(){
     d.setAttribute("aria-label",title+" löschen");d.onclick=()=>askDelete(title+" löschen?",info,()=>dropCost(c.id,costs[c.id]?.at));return d;
   };
   if(spent.length)out.push(sec("Ausgaben",String(spent.length),el("ul",{},...spent.map(c=>{
-    const b=key(el("button",{type:"button",className:"grow"},el("b",{textContent:c.what||"Ausgabe"}),el("small",{textContent:`${c.by} hat bezahlt`})),"edit:"+c.id);
-    b.setAttribute("aria-label",`${c.what}, ${euro(c.cents)}, ${c.by} hat bezahlt. Bearbeiten`);
+    const b=key(el("button",{type:"button",className:"grow"},el("b",{textContent:c.what||"Ausgabe"}),el("small",{textContent:`${c.by} hat bezahlt, ${forText(c.for)}`})),"edit:"+c.id);
+    b.setAttribute("aria-label",`${c.what}, ${euro(c.cents)}, ${c.by} hat bezahlt, ${forText(c.for)}. Bearbeiten`);
     b.onclick=()=>openCost(c.id);
     return li("c:"+c.id,b,el("span",{className:"eur",textContent:euro(c.cents)}),bin(c,short(c.what||"Ausgabe"),"Die Ausgabe verschwindet für alle und wird nicht mehr geteilt."));
   }))));
@@ -647,10 +668,10 @@ function renderCosts(){
 
   if(spent.length)out.push(el("section",{},key(el("button",{type:"button",className:"more",textContent:"Andere Zahlung eintragen",onclick:openBack}),"back")));
 
-  out.push(sec("Wer teilt mit",`${n} von ${names.length}`,el("p",{className:"hint",textContent:"Plus heißt: bekommt Geld zurück. Minus heißt: muss noch zahlen."}),el("ul",{},...names.map((name,k)=>{
+  out.push(sec("Wer teilt mit",`${n} von ${names.length}`,el("p",{className:"hint",textContent:"Wer angehakt ist, teilt alle Ausgaben „für alle“. Plus: bekommt Geld zurück. Minus: muss noch zahlen."}),el("ul",{},...names.map((name,k)=>{
     const o=isOut(name),bal=L.bal.get(name)||0,box=key(el("input",{type:"checkbox",id:"s-"+k,checked:!o}),"in:"+name);
     box.onchange=()=>setSplit(name,box.checked);
-    const row=li("p:"+name,box,el("label",{className:"grow",htmlFor:box.id},el("b",{textContent:name+(name===me?" (du)":"")}),el("small",{textContent:(o?"teilt nicht mit, ":"")+"hat "+euro(L.paid.get(name)||0)+" ausgegeben"})),el("span",{className:"eur"+(bal<0?" minus":""),textContent:n?signed(bal):""}));
+    const row=li("p:"+name,box,el("label",{className:"grow",htmlFor:box.id},el("b",{textContent:name+(name===me?" (du)":"")}),el("small",{textContent:"Ausgegeben "+euro(L.paid.get(name)||0)+", Anteil "+euro(L.part.get(name)||0)})),el("span",{className:"eur"+(bal<0?" minus":""),textContent:L.stuck?"":signed(bal)}));
     if(o)row.classList.add("out");
     return row;
   })),key(el("button",{type:"button",className:"more",textContent:"Weitere Person hinzufügen",onclick:()=>askName(v=>toast(`${v} steht bei „Wer teilt mit“.`))}),"more")));
@@ -708,18 +729,31 @@ async function markPaid(m,b){
 let costId=null,payer="",shownCost=null,pending=null; // pending: neuer Eintrag, dessen Speichern nicht bestätigt wurde
 const payPick=picker(v=>v==="+"?askName(setPayer):setPayer(v));
 $("cpayer").append(payPick.box);
-function setPayer(v){payer=v;payPick.set(v,"Name wählen","Wer hat bezahlt?")}
+// null heißt: für alle, die unter „Wer teilt mit“ angehakt sind
+let forWho=null;
+const groupNow=()=>allNames().filter(n=>!isOut(n)).sort();
+function drawFor(){
+  const names=allNames(),on=new Set(forWho||groupNow());
+  const count=()=>text($("cforn"),forWho?`${forWho.length} von ${names.length}`:"alle");
+  $("cfor").replaceChildren(...names.map(n=>{
+    const box=el("input",{type:"checkbox",checked:on.has(n)});
+    box.onchange=()=>{box.checked?on.add(n):on.delete(n);const f=[...on].sort();forWho=JSON.stringify(f)===JSON.stringify(groupNow())?null:f;count()};
+    return el("label",{},box,el("span",{textContent:n}));
+  }));
+  count();
+}
+function setPayer(v){payer=v;drawFor();payPick.set(v,"Name wählen","Wer hat bezahlt?")}
 function openCost(id=null){
   const c=id&&costs[id],f=$("cost");
   if(id&&!c){render();return}
   // Eine abgebrochene neue Eingabe bleibt stehen, ein bearbeiteter Eintrag wird immer frisch geladen
   if(!c&&pending){
     // Kam der unbestätigte Eintrag doch an, steht er schon in der Liste: leer anfangen
-    if(costs[pending.id]){pending=null;$("cwhat").value=$("camount").value="";payer=""}else pending.reopened=true;
+    if(costs[pending.id]){pending=null;$("cwhat").value=$("camount").value="";payer="";forWho=null}else pending.reopened=true;
   }
-  if(c||costId){$("cwhat").value=c?c.what||"":"";$("camount").value=c?(c.cents/100).toFixed(2).replace(".",","):"";setPayer(c?String(c.by):me)}
+  if(c||costId){forWho=forOf(c);$("cwhat").value=c?c.what||"":"";$("camount").value=c?(c.cents/100).toFixed(2).replace(".",","):"";setPayer(c?String(c.by):me)}
   else setPayer(payer||me);
-  costId=id;shownCost=c?{what:String(c.what||""),cents:c.cents,by:String(c.by)}:null;
+  costId=id;shownCost=c?{what:String(c.what||""),cents:c.cents,by:String(c.by),for:forOf(c)}:null;
   text($("tcost"),c?"Ausgabe ändern":"Ausgabe eintragen");
   fail(f);$("dcost").showModal();if(!c&&matchMedia("(pointer:fine)").matches)$("cwhat").focus();
 }
@@ -730,39 +764,43 @@ $("cost").onsubmit=async e=>{
   if(!what){fail(f,"Bitte eintragen, wofür das Geld war.");$("cwhat").focus();return}
   if(!cents){fail(f,"Bitte einen Betrag wie 23,50 eintragen.");$("camount").focus();return}
   if(!by){fail(f,"Bitte auswählen, wer bezahlt hat.");return}
+  if(forWho&&!forWho.length){fail(f,"Bitte mindestens eine Person bei „Für wen?“ auswählen.");return}
+  const whom=forWho;
   fail(f);busy(f,true);$("dcost").dataset.busy="1";
-  const done=()=>{costId=null;$("cwhat").value=$("camount").value="";payer="";$("dcost").close();render()};
+  const done=()=>{costId=null;forWho=null;$("cwhat").value=$("camount").value="";payer="";$("dcost").close();render()};
   try{
-    let id=id0,v={what,cents,by};
+    let id=id0,v={what,cents,by,for:whom};
     if(id0){
       const cur=await call("GET",costPath(id));
       if(!cur){delete costs[id];done();toast("Diese Ausgabe hat inzwischen jemand gelöscht.");return}
       // Nur schreiben, was hier geändert wurde. Hat jemand dasselbe Feld geändert, erst nachfragen.
       const patch={},clash=[];
-      for(const k in v)if(v[k]!==shownCost[k]){patch[k]=v[k];if(cur[k]!==shownCost[k]&&cur[k]!==v[k])clash.push(k)}
+      const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),now={what:cur.what,cents:cur.cents,by:cur.by,for:forOf(cur)};
+      for(const k in v)if(!eq(v[k],shownCost[k])){patch[k]=v[k];if(!eq(now[k],shownCost[k])&&!eq(now[k],v[k]))clash.push(k)}
       if(clash.length){
         if(!("what"in patch))$("cwhat").value=cur.what;
         if(!("cents"in patch))$("camount").value=(cur.cents/100).toFixed(2).replace(".",",");
-        if(!("by"in patch))setPayer(cur.by);
-        shownCost={what:cur.what,cents:cur.cents,by:cur.by};costs[id]=cur;
-        fail(f,`Jemand hat das gerade geändert auf: ${short(cur.what)}, ${euro(cur.cents)}, ${cur.by}. Mit „Speichern“ überschreibst du es.`);return;
+        if(!("for"in patch))forWho=now.for;
+        setPayer("by"in patch?by:cur.by);
+        shownCost=now;costs[id]=cur;
+        fail(f,`Jemand hat das gerade geändert auf: ${short(cur.what)}, ${euro(cur.cents)}, ${cur.by}, ${forText(now.for)}. Mit „Speichern“ überschreibst du es.`);return;
       }
       if(Object.keys(patch).length)await send("PATCH",costPath(id),patch);
       v={...cur,...patch};
     }else{
       const fresh=()=>({id:"k"+Date.now()+Math.floor(Math.random()*1000),at:Date.now()});
       const there=pending?await call("GET",costPath(pending.id)):null;
-      if(there&&JSON.stringify([there.what,there.cents,there.by])!==pending.sent&&!pending.reopened){
+      if(there&&JSON.stringify([there.what,there.cents,there.by,forOf(there)])!==pending.sent&&!pending.reopened){
         costs[pending.id]=there;pending=null;done();toast(`Dein Eintrag war schon gespeichert und wurde inzwischen geändert: ${short(there.what)}, ${euro(there.cents)}, ${there.by}.`);return;
       }
-      const same=there&&there.what===what&&there.cents===cents&&there.by===by;
+      const same=there&&there.what===what&&there.cents===cents&&there.by===by&&JSON.stringify(forOf(there))===JSON.stringify(whom);
       // Im selben Blatt korrigiert: Eintrag ersetzen. Später etwas anderes eingetragen: neuer Eintrag.
       if(!pending||there&&!same&&pending.reopened)pending=fresh();
-      id=pending.id;v.at=pending.at;pending.sent=JSON.stringify([what,cents,by]);
+      id=pending.id;v.at=pending.at;pending.sent=JSON.stringify([what,cents,by,whom]);
       if(same)v=there;else await send("PUT",costPath(id),v);
       pending=null;
     }
-    costs[id]=v;done();toast(`${short(what)} mit ${euro(cents)} ist gespeichert.`);
+    costs[id]=v;done();toast(`${short(what)} mit ${euro(cents)}, ${forText(whom)}, ist gespeichert.`);
   }catch(err){
     console.error(err);
     const t="Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.";
