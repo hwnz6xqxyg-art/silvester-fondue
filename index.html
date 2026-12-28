@@ -63,7 +63,8 @@ nav :focus-visible{outline-color:var(--night)}
 .drip svg{display:block;width:100%;height:100%}
 
 /* Liste */
-main{min-height:100vh;min-height:100svh;padding-top:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body{touch-action:pan-y pinch-zoom}
+main{overflow-x:clip;min-height:100vh;min-height:100svh;padding-top:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 section{break-inside:avoid;padding-bottom:10px}
 h2{display:flex;justify-content:space-between;align-items:baseline;font:700 1.12rem/1.2 Figtree,system-ui,sans-serif;margin:0;padding:8px 0 4px}
 h2 small{font-size:.875rem;font-weight:500;color:var(--mut)}
@@ -471,6 +472,24 @@ function show(f){
   if(scrollY>top)scrollTo(0,top);
 }
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.f)};
+// Wischen wechselt zum Nachbarbereich. Der Bildschirmrand bleibt frei für die Zurück-Geste.
+const VIEWS=[...$("tabs").querySelectorAll("button")].map(b=>b.dataset.f);
+let swipe=null;
+document.addEventListener("touchstart",e=>{
+  const t=e.touches[0];
+  swipe=e.touches.length===1&&ready&&!document.querySelector("dialog[open]")&&!e.target.closest(".dock")&&t.clientX>24&&t.clientX<innerWidth-24?{x:t.clientX,y:t.clientY,at:e.timeStamp}:null;
+},{passive:true});
+document.addEventListener("touchcancel",()=>swipe=null,{passive:true});
+document.addEventListener("touchend",e=>{
+  const s=swipe;swipe=null;
+  if(!s||e.touches.length||(window.visualViewport?.scale||1)>1.05)return;
+  const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+  if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy)||e.timeStamp-s.at>700)return;
+  const dir=dx<0?1:-1,next=VIEWS[VIEWS.indexOf(filter)+dir];
+  if(!next)return;
+  show(next);
+  if(!matchMedia("(prefers-reduced-motion:reduce)").matches)$("app").animate([{transform:`translateX(${dir*48}px)`,opacity:.3},{transform:"none",opacity:1}],{duration:200,easing:"ease-out"});
+},{passive:true});
 // Android lässt den Fokus nach dem Schließen auf dem Auswahlfeld. Der nächste Tipp daneben löst ihn.
 document.addEventListener("pointerdown",e=>{const a=document.activeElement;if(a?.tagName==="SELECT"&&e.target!==a)a.blur()},true);
 
