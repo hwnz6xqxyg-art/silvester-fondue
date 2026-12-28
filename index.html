@@ -5,7 +5,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffc72e">
 <title>Silvester-Fondue</title>
-<!-- Home-Bildschirm: bewusst ohne Manifest. Nur so übernimmt das iPhone die aktuelle Adresse samt Code hinter dem # -->
+<!-- Home-Bildschirm: Das iPhone bekommt bewusst kein Manifest. Nur so übernimmt es die aktuelle Adresse samt Code hinter dem #.
+Android braucht eins zum Installieren. Den Code merkt sich dort der Browser, und die App teilt sich den Speicher mit ihm. -->
+<script>if(/Android/i.test(navigator.userAgent)){const l=document.createElement("link");l.rel="manifest";l.href="app.webmanifest";document.head.append(l)}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fondue">
@@ -167,7 +169,10 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 .cats input:checked+span{background:var(--cheese);border-color:var(--cheese);color:var(--night)}
 .cats input:focus-visible+span{outline:3px solid var(--fg);outline-offset:2px}
 .err-line{color:var(--free);font-weight:600;margin:0 0 12px;overflow-wrap:anywhere}
-/* Die Knöpfe bleiben auch bei offener Tastatur sichtbar, der Rest scrollt darunter */
+/* Die Knöpfe bleiben auch bei offener Tastatur sichtbar, der Rest scrollt darunter.
+Der untere Abstand liegt im Formular: Safari rechnet den Innenabstand des Blatts beim Kleben mit, dann schaut unter den Knöpfen etwas hervor. */
+dialog:has(form){padding-bottom:0!important}
+dialog>form{padding-bottom:16px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;z-index:2;padding:8px 0;margin:-8px 0;background:var(--sheet);box-shadow:0 -8px 8px var(--sheet)}
 .in,.err-line,.cats label,.payer,.newcat,.more,.wipe{scroll-margin-bottom:120px}
 .acts .btn:last-child{flex:1}

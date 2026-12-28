@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Feldtest</title>
+<style>
+body{font:17px/1.4 system-ui,sans-serif;margin:0 auto;max-width:520px;padding:16px 16px 60vh;background:#fbfaff;color:#231a42}
+h1{font-size:1.4rem;margin:0 0 8px}p{margin:0 0 20px}
+section{margin-bottom:26px}h2{font-size:1.1rem;margin:0 0 6px}
+input,textarea,.box{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:12px 14px;border:1.5px solid #8580a5;border-radius:12px;background:#fff;color:inherit;font:inherit;margin:0;resize:none;outline-offset:2px}
+</style></head><body>
+<h1>Feldtest</h1>
+<p>Tippe nacheinander in jedes Feld. Bei welchen Nummern steht über der Tastatur <strong>nicht</strong> „Kontakt autom. ausfüllen“?</p>
+<section><h2 id="h1">1</h2><form><input name="search" autocomplete="off" aria-labelledby="h1"></form></section>
+<section><h2 id="h2">2</h2><form><input type="search" name="search" autocomplete="off" aria-labelledby="h2" style="-webkit-appearance:none;appearance:none"></form></section>
+<section><h2 id="h3">3</h2><div class="box" contenteditable="plaintext-only" role="textbox" aria-labelledby="h3"></div></section>
+<section><h2 id="h4">4</h2><form><textarea rows="1" name="search" autocomplete="off" aria-labelledby="h4"></textarea></form></section>
+<section><h2 id="h5">5</h2><form><input name="code" autocomplete="one-time-code" aria-labelledby="h5"></form></section>
+<section><h2 id="h6">6</h2><form><input name="betrag" autocomplete="transaction-amount" aria-labelledby="h6"></form></section>
+<section><h2 id="h7">7</h2><form><input type="number" inputmode="decimal" step="any" name="search" autocomplete="off" aria-labelledby="h7"></form></section>
+<script>document.querySelectorAll("form").forEach(f=>f.onsubmit=e=>e.preventDefault())</script>
+</body></html>
