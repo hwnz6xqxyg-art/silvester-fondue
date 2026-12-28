@@ -106,8 +106,11 @@ li>input:checked::before{border-color:var(--night);background-color:var(--cheese
 .grow small{display:block;color:var(--mut);font-size:.9rem}
 button.grow{min-height:44px;padding:4px 0;border:0;background:none;text-align:left}
 .more{display:block;min-height:48px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-#costs .line{display:flex;align-items:center;gap:10px;min-height:56px;margin:-4px 0;padding:6px 0}
+button.line{display:flex;width:100%;align-items:center;gap:10px;min-height:56px;margin:-4px 0;padding:6px 0}
 .line::after{content:"";flex:none;width:8px;height:8px;margin:0 3px 0 -2px;border:solid var(--mut);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.newcat{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px dashed var(--field);background:none;font-weight:600}
+#dcats .line{border-top:1px solid var(--line);margin:0}
+#catrows{margin-bottom:16px}
 .wipe{display:block;width:100%;min-height:48px;margin-top:8px;border:0;background:none;color:var(--free);font-weight:700}
 .eur{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .eur.minus{color:var(--free)}
@@ -145,6 +148,7 @@ legend em{font-style:normal;font-weight:500;color:var(--mut)}
 #toast.err:not([hidden])~#net{display:none}
 dialog{width:100%;max-width:520px;max-height:min(100%,var(--vh,100dvh));margin:auto auto 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;background:var(--sheet);color:var(--fg);overflow-y:auto;overscroll-behavior:contain}
 /* Blätter mit Eingabefeldern hängen auf dem Handy fest am oberen Rand. So verschiebt die Tastatur kein Feld beim Antippen. */
+@media (max-width:899px){html.kb dialog:has(form){border-radius:0}html.kb dialog:has(form)::backdrop{background:var(--sheet)}}
 @media (max-width:899px){dialog:has(form){margin:0 auto auto;padding:calc(18px + env(safe-area-inset-top)) 16px 16px;border-radius:0 0 22px 22px}dialog[open]:has(form){animation-name:down}}
 @keyframes down{from{transform:translateY(-40px);opacity:0}}
 dialog h2:focus{outline:none}
@@ -163,8 +167,11 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 .cats input:checked+span{background:var(--cheese);border-color:var(--cheese);color:var(--night)}
 .cats input:focus-visible+span{outline:3px solid var(--fg);outline-offset:2px}
 .err-line{color:var(--free);font-weight:600;margin:0 0 12px;overflow-wrap:anywhere}
-.acts{display:flex;gap:8px}
+/* Die Knöpfe bleiben auch bei offener Tastatur sichtbar, der Rest scrollt darunter */
+.acts{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;z-index:2;padding:8px 0;margin:-8px 0;background:var(--sheet);box-shadow:0 -8px 8px var(--sheet)}
+.in,.err-line,.cats label,.payer,.newcat,.more,.wipe{scroll-margin-bottom:120px}
 .acts .btn:last-child{flex:1}
+.acts .err-line{flex:1 0 100%;margin:0}
 @media (max-width:350px){h1{font-size:1.55rem}nav .wrap{gap:0;padding-inline:8px}nav button{padding:0 7px;font-size:.9375rem}nav .sep{margin-inline:0}}
 @media (min-width:900px){
   #list,#costs{columns:2;column-gap:56px}
@@ -210,28 +217,29 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <div class="bar" id="bar" hidden><button type="button" class="btn" id="open"><span aria-hidden="true">+</span> <span id="opentext">Etwas ergänzen</span></button></div>
 </div>
 
+<!-- Alle Textfelder heißen "search": Safari ignoriert autocomplete="off" und bietet sonst „Kontakt autom. ausfüllen“ an -->
 <dialog id="dadd" aria-labelledby="tadd"><form id="add" novalidate>
 <h2 id="tadd">Etwas ergänzen</h2>
-<label class="f" for="newname">Was fehlt?</label>
-<input class="in" id="newname" maxlength="80" autocomplete="off" enterkeyhint="done">
+<label class="f" for="newwhat">Was fehlt?</label>
+<input class="in" id="newwhat" name="search" maxlength="80" autocomplete="off" enterkeyhint="done">
 <label class="f" for="newqty">Menge <em>(optional)</em></label>
-<input class="in" id="newqty" maxlength="40" autocomplete="off" enterkeyhint="done">
-<fieldset><legend>Kategorie</legend><div class="cats" id="newcat"></div></fieldset>
-<p class="err-line" role="alert" hidden></p>
-<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Hinzufügen</button></div>
+<input class="in" id="newqty" name="search" maxlength="40" autocomplete="off" enterkeyhint="done">
+<fieldset><legend>Kategorie</legend><div class="cats" id="newcat"></div>
+<button type="button" class="more" id="catmanage">Kategorien ändern</button></fieldset>
+<div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Hinzufügen</button></div>
+<button type="button" class="wipe" id="iwipe" hidden>Posten löschen</button>
 </form></dialog>
 
 <dialog id="dcost" aria-labelledby="tcost"><form id="cost" novalidate>
 <h2 id="tcost" tabindex="-1" autofocus>Ausgabe eintragen</h2>
 <label class="f" for="cwhat">Wofür?</label>
-<input class="in" id="cwhat" maxlength="80" autocomplete="off" enterkeyhint="done">
+<input class="in" id="cwhat" name="search" maxlength="80" autocomplete="off" enterkeyhint="done">
 <label class="f" for="camount">Betrag in Euro</label>
-<input class="in" id="camount" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
+<input class="in" id="camount" name="search" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
 <div class="lab">Wer hat bezahlt?</div>
 <div class="payer" id="cpayer"></div>
 <fieldset><legend>Für wen? <em id="cforn"></em></legend><div class="cats ppl" id="cfor"></div></fieldset>
-<p class="err-line" role="alert" hidden></p>
-<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+<div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
 <div id="cold" hidden><button type="button" class="wipe" id="cwipe">Ausgabe löschen</button><p class="hint" id="cwhen" style="text-align:center;padding:0"></p></div>
 </form></dialog>
 
@@ -243,25 +251,38 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <div class="lab">An wen?</div>
 <div class="payer" id="bto"></div>
 <label class="f" for="bamount">Betrag in Euro</label>
-<input class="in" id="bamount" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
-<p class="err-line" role="alert" hidden></p>
-<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+<input class="in" id="bamount" name="search" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
+<div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
 </form></dialog>
 
 <dialog id="dsplit" aria-labelledby="tsplit"><form id="split" novalidate>
 <h2 id="tsplit" tabindex="-1" autofocus>Wer zahlt mit?</h2>
 <p class="hint">Wer hier abgewählt ist, zahlt bei Ausgaben „für alle“ nicht mit. Für einzelne Ausgaben wählst du das direkt beim Eintragen.</p>
 <fieldset aria-labelledby="tsplit"><div class="cats ppl" id="splitwho"></div></fieldset>
-<p class="err-line" role="alert" hidden></p>
-<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+<div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
 </form></dialog>
 
-<dialog id="dname" aria-labelledby="tname"><form id="nameform" novalidate>
-<h2 id="tname">Anderer Name</h2>
-<label class="f" for="pname">Name</label>
-<input class="in" id="pname" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done">
-<p class="err-line" role="alert" hidden></p>
-<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Übernehmen</button></div>
+<dialog id="dcats" aria-labelledby="tcats"><form id="catsform" novalidate>
+<h2 id="tcats" tabindex="-1" autofocus>Kategorien ändern</h2>
+<p class="hint">Tippe auf eine Kategorie, um sie umzubenennen oder zu löschen. Das gilt für alle.</p>
+<div id="catrows"></div>
+<div class="acts"><button type="button" class="btn quiet" id="catadd">Neue Kategorie</button><button type="button" class="btn" data-close>Fertig</button></div>
+</form></dialog>
+
+<dialog id="dcat" aria-labelledby="tcat"><form id="catform" novalidate>
+<h2 id="tcat">Neue Kategorie</h2>
+<label class="f" for="cattitle">Name</label>
+<input class="in" id="cattitle" name="search" maxlength="30" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+<div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+<button type="button" class="wipe" id="catwipe">Kategorie löschen</button>
+<p class="hint" id="cathint" style="padding:12px 0 0"></p>
+</form></dialog>
+
+<dialog id="dwho" aria-labelledby="twho"><form id="whoform" novalidate>
+<h2 id="twho">Anderer Name</h2>
+<label class="f" for="pwho">Name</label>
+<input class="in" id="pwho" name="search" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+<div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Übernehmen</button></div>
 </form></dialog>
 
 <dialog id="ddel" aria-labelledby="tdel">
@@ -284,7 +305,7 @@ let [code,setup=""]=location.hash.slice(1).split("/");
 try{if(CODE.test(code))localStorage.setItem("fondue-code",code);else if(!code)code=localStorage.getItem("fondue-code")||""}catch{}
 const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
 const itemPath=id=>"/items/"+encodeURIComponent(id);
-let items={},people=[],costs={},trash={},nosplit={},saving=0,rev=0,loading=false,ready=false,filter="all";
+let items={},cats={},people=[],costs={},trash={},nosplit={},saving=0,rev=0,loading=false,ready=false,filter="all";
 let me="";try{me=localStorage.getItem("fondue-ich")||""}catch{}
 
 /* Daten */
@@ -314,7 +335,7 @@ async function load(){
       ppl=merged;
     }
     if(at===rev){ // sonst wurde inzwischen etwas gespeichert, dann ist dieser Stand veraltet
-      items=data.items||{};people=ppl;costs=data.costs||{};trash=data.trash||{};nosplit=data.nosplit||{};ready=true;
+      items=data.items||{};cats=data.cats||{};people=ppl;costs=data.costs||{};trash=data.trash||{};nosplit=data.nosplit||{};ready=true;
       $("state").hidden=true;$("app").hidden=$("tabs").hidden=$("bar").hidden=false;
       render();
     }
@@ -382,11 +403,19 @@ function toast(t,label,fn,err){
 $("shut").onclick=()=>toast();
 
 /* Anzeige */
-const all=()=>Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({id,name:String(i.name),qty:String(i.qty??""),cat:CATS.includes(i.cat)?i.cat:"Sonstiges",who:String(i.who||""),done:!!i.done,order:+i.order||0}));
+// Ein Posten merkt sich die feste Kennung seiner Kategorie. Umbenennen ändert nur die Anzeige und fasst keinen Posten an.
+// Gespeichert wird unter /cats nur, was von CATS abweicht: {id,name,at?,hidden?}
+function catList(){
+  const own=Object.values(cats).filter(c=>c?.id),over=new Map(own.map(c=>[String(c.id),c]));
+  const make=(id,order)=>{const c=over.get(id);return{id,order,name:String(c?.name||id),hidden:!!c?.hidden}};
+  return[...CATS.map((id,n)=>make(id,id==="Sonstiges"?9e15:n)),...own.filter(c=>!CATS.includes(String(c.id))).map(c=>make(String(c.id),+c.at||1e6))].sort((a,b)=>a.order-b.order||(a.id<b.id?-1:1));
+}
+const all=(known=new Set(catList().map(c=>c.id)))=>Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({id,name:String(i.name),qty:String(i.qty??""),cat:known.has(i.cat)?i.cat:"Sonstiges",who:String(i.who||""),done:!!i.done,order:+i.order||0}));
 const allNames=()=>[...new Set([...people,...all().map(i=>i.who),...costList().flatMap(c=>[c.by,c.to,...c.for||[]])].filter(Boolean))];
 const isFree=i=>!i.who&&!i.done;
 const shown=i=>filter==="all"||(filter==="free"?isFree(i):!!me&&i.who===me);
 const rows=new Map(),groups=new Map();
+const PEN='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l.8-3.4L12.300 3.100a1.500 1.500 0 0 1 2.100 0l.5.5a1.500 1.500 0 0 1 0 2.100L6.400 14.200zM10.800 4.600l2.600 2.600"/></svg>';
 const BIN='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h13M7 4V2.2h4V4M4 4.5l.8 11h8.4l.8-11M7.4 7.5v5M10.6 7.5v5"/></svg>';
 
 // Ein Namensfeld: sichtbares Etikett, darüber unsichtbar das echte Auswahlfeld
@@ -410,15 +439,15 @@ function makeRow(id){
   const box=el("input",{type:"checkbox",id:"c-"+id}),name=el("label",{className:"name",htmlFor:box.id}),qty=el("label",{className:"qty",htmlFor:box.id});
   box.onchange=()=>change(id,{done:box.checked},true);
   const who=picker(v=>v==="+"?askName(id):change(id,{who:v},true));
-  const del=el("button",{type:"button",className:"del",innerHTML:BIN});
-  del.onclick=()=>askDelete(`${short(items[id]?.name||"Posten")} löschen?`,"Der Posten verschwindet für alle.",()=>remove(id));
+  const del=el("button",{type:"button",className:"del edit",innerHTML:PEN});
+  del.onclick=()=>openItem(id);
   const li=el("li",{},box,name,del,el("div",{className:"meta"},qty,who.box));
   return{li,update(i){
     if(box.checked!==i.done)box.checked=i.done;
     text(name,i.name);text(qty,i.qty);
     li.classList.toggle("done",i.done);
     who.set(i.who,i.done?"Ohne Namen":"Noch frei","Wer besorgt "+i.name);
-    if(del.title!==i.name){del.title=i.name;del.setAttribute("aria-label",i.name+" löschen")}
+    if(del.title!==i.name){del.title=i.name;del.setAttribute("aria-label",i.name+" bearbeiten")}
   }};
 }
 // Kinder in Reihenfolge bringen, ohne passende Elemente anzufassen
@@ -452,11 +481,12 @@ function render(){
   if(scrollY>0)for(const li of $("list").querySelectorAll("li")){const r=li.getBoundingClientRect();if(r.bottom>edge+20&&list.some(i=>shown(i)&&"c-"+i.id===li.firstChild.id)){anchor=li;before=r.top;break}}
 
   const secs=[];
-  for(const c of CATS){
+  for(const{id:c,name:title}of catList()){
     const inCat=list.filter(i=>i.cat===c),vis=inCat.filter(shown).sort((a,b)=>a.order-b.order);
     if(!vis.length)continue;
-    if(!groups.has(c)){const s=el("small"),ul=el("ul");groups.set(c,{s,ul,sec:el("section",{},el("h2",{},c,s),ul)})}
+    if(!groups.has(c)){const s=el("small"),t=el("span"),ul=el("ul");groups.set(c,{s,t,ul,sec:el("section",{},el("h2",{},t,s),ul)})}
     const g=groups.get(c);
+    text(g.t,title);
     text(g.s,filter==="free"?"":`${vis.filter(i=>i.done).length} von ${vis.length}`);
     arrange(g.ul,vis.map(i=>{if(!rows.has(i.id))rows.set(i.id,makeRow(i.id));const r=rows.get(i.id);r.update(i);return r.li}));
     secs.push(g.sec);
@@ -518,49 +548,151 @@ for(const d of document.querySelectorAll("dialog")){
   d.onclick=e=>{if(d.dataset.busy)return;if(e.target.closest("[data-close]")||down&&e.target===d&&out(d,e))d.close();down=false};
 }
 const out=(d,e)=>{const r=d.getBoundingClientRect();return e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right};
-const fail=(form,t)=>{const p=form.querySelector(".err-line");p.hidden=!t;text(p,t||"");if(t)p.scrollIntoView({block:"nearest"})};
+const fail=(form,t)=>{const p=form.querySelector(".err-line");p.hidden=!t;text(p,t||"")};
 const busy=(form,on,t)=>{const b=form.querySelector(".btn:not([data-close])");b.disabled=on;text(b,on?"Speichert …":t)};
 // Ist die Tastatur offen, bleibt das Blatt im sichtbaren Bereich scrollbar
 const vv=window.visualViewport;
-if(vv){const fit=()=>document.documentElement.style.setProperty("--vh",vv.height+"px");vv.addEventListener("resize",fit);fit()}
+if(vv){const fit=()=>{const h=document.documentElement;h.style.setProperty("--vh",vv.height+"px");h.classList.toggle("kb",vv.scale<1.05&&innerHeight-vv.height>120)};vv.addEventListener("resize",fit);fit()}
 
-CATS.forEach((c,n)=>$("newcat").append(el("label",{},el("input",{type:"radio",name:"cat",value:c,checked:!n}),el("span",{textContent:c}))));
-$("open").onclick=()=>{if(filter==="costs"){openCost();return}fail($("add"));$("dadd").showModal();$("newname").focus()};
+let editId=null,shownItem=null,picked=CATS[0];
+function drawCats(){
+  const list=catList().filter(c=>!c.hidden||c.id===picked&&editId);
+  if(!list.some(c=>c.id===picked))picked=list[0].id;
+  $("newcat").replaceChildren(...list.map(c=>{
+    const box=el("input",{type:"radio",name:"cat",value:c.id,checked:c.id===picked});box.onchange=()=>picked=c.id;
+    return el("label",{},box,el("span",{textContent:c.name}));
+  }),el("button",{type:"button",className:"newcat",textContent:"+ Neue",onclick:()=>openCat()}));
+}
+function openItem(id=null){
+  const i=id&&all().find(i=>i.id===id);
+  if(id&&!i){render();return}
+  // Eine abgebrochene neue Eingabe bleibt stehen, ein bearbeiteter Posten wird immer frisch geladen
+  if(i){$("newwhat").value=i.name;$("newqty").value=i.qty;picked=i.cat}else if(editId)$("newwhat").value=$("newqty").value="";
+  editId=id;shownItem=i?{name:i.name,qty:i.qty,cat:i.cat}:null;
+  text($("tadd"),i?"Posten ändern":"Etwas ergänzen");busy($("add"),false,i?"Speichern":"Hinzufügen");$("iwipe").hidden=!i;
+  drawCats();fail($("add"));$("dadd").showModal();$("dadd").scrollTop=0;
+  if(i)document.activeElement.blur();else $("newwhat").focus();
+}
+$("open").onclick=()=>filter==="costs"?openCost():openItem();
+$("iwipe").onclick=()=>{
+  const id=editId;if(!id||$("dadd").dataset.busy)return;
+  $("dadd").close();askDelete(`${short(items[id]?.name||"Posten")} löschen?`,"Der Posten verschwindet für alle.",()=>remove(id));
+};
+function flash(id){
+  const li=rows.get(id)?.li;
+  if(li?.isConnected){li.scrollIntoView({block:"center"});li.classList.add("flash");setTimeout(()=>li.classList.remove("flash"),2300)}
+}
+async function saveItem(f,v){
+  const id=editId,patch={};
+  for(const k in v)if(v[k]!==shownItem[k])patch[k]=v[k]; // nur, was hier geändert wurde
+  fail(f);busy(f,true);$("dadd").dataset.busy="1";
+  try{
+    if(Object.keys(patch).length){
+      const cur=await call("GET",itemPath(id));
+      if(!cur?.name){delete items[id];$("dadd").close();render();toast("Diesen Posten hat inzwischen jemand gelöscht.");return}
+      await send("PATCH",itemPath(id),patch);items[id]={...cur,...patch};
+    }
+    $("dadd").close();render();
+    if(Object.keys(patch).length){toast(`${short(v.name)} ist geändert.`);flash(id)}
+  }catch(err){
+    console.error(err);
+    const t="Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.";
+    fail(f,t);if(!$("dadd").open)toast(t,"Öffnen",()=>$("dadd").showModal(),true);
+  }finally{busy(f,false,"Speichern");delete $("dadd").dataset.busy;load()}
+}
+
+/* Kategorien */
+let catId=null;
+const catPath=id=>"/cats/"+encodeURIComponent(nameKey(id)),inCat=id=>all().filter(i=>i.cat===id).length;
+function drawCatRows(){
+  $("catrows").replaceChildren(...catList().filter(c=>!c.hidden||inCat(c.id)).map(c=>{
+    const n=inCat(c.id),b=el("button",{type:"button",className:"grow line"},el("span",{className:"grow"},el("b",{textContent:c.name}),el("small",{textContent:n?`${n} Posten`:"leer"})));
+    b.setAttribute("aria-label",c.name+" ändern");b.onclick=()=>openCat(c.id);return b;
+  }));
+}
+$("catmanage").onclick=()=>{drawCatRows();$("dcats").showModal();$("dcats").scrollTop=0};
+$("catsform").onsubmit=e=>e.preventDefault();
+$("catadd").onclick=()=>openCat();
+function openCat(id=null){
+  const c=id&&catList().find(c=>c.id===id),n=id?inCat(id):0,last=catList().filter(c=>!c.hidden).length<2;
+  catId=id;$("cattitle").value=c?c.name:"";
+  text($("tcat"),c?"Kategorie ändern":"Neue Kategorie");
+  $("catwipe").hidden=!c||n>0||last;$("cathint").hidden=!c||!(n>0||last);
+  text($("cathint"),n?`Hier ${n===1?"steht noch 1 Posten":`stehen noch ${n} Posten`}. Löschen kannst du die Kategorie erst, wenn sie leer ist.`:"Die letzte Kategorie kannst du nicht löschen.");
+  fail($("catform"));$("dcat").showModal();$("cattitle").focus();
+}
+async function saveCat(id,patch,after){
+  const f=$("catform");
+  fail(f);busy(f,true);$("dcat").dataset.busy="1";
+  try{
+    await send("PATCH",catPath(id),{id,...patch});
+    const k=nameKey(id);cats[k]={...cats[k],id,...patch};
+    $("dcat").close();after?.();
+    drawCats();if($("dcats").open)drawCatRows();render();
+  }catch(err){
+    console.error(err);fail(f,"Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.");
+  }finally{busy(f,false,"Speichern");delete $("dcat").dataset.busy;load()}
+}
+$("catform").onsubmit=e=>{
+  e.preventDefault();
+  const f=$("catform"),name=$("cattitle").value.trim(),list=catList(),id=catId;
+  if(f.querySelector(".btn:not([data-close])").disabled)return;
+  if(!name){fail(f,"Bitte einen Namen eintragen.");$("cattitle").focus();return}
+  const twin=list.find(c=>c.id!==id&&c.name.toLowerCase()===name.toLowerCase());
+  if(id){
+    if(twin&&!twin.hidden){fail(f,`Die Kategorie ${short(twin.name)} gibt es schon.`);return}
+    if(name===list.find(c=>c.id===id)?.name){$("dcat").close();return}
+    saveCat(id,{name});return;
+  }
+  // Gibt es sie schon, wird sie einfach ausgewählt. Eine gelöschte kommt zurück.
+  if(twin&&!twin.hidden){picked=twin.id;$("dcat").close();drawCats();return}
+  if(twin){saveCat(twin.id,{name,hidden:null},()=>picked=twin.id);return}
+  const fresh=list.some(c=>c.id===name)?name+" "+Date.now():name;
+  saveCat(fresh,{name,at:Date.now()},()=>picked=fresh);
+};
+$("catwipe").onclick=()=>{
+  if($("dcat").dataset.busy)return;
+  if(inCat(catId)){openCatAgain();return}
+  saveCat(catId,{hidden:true});
+};
+function openCatAgain(){const id=catId;$("dcat").close();openCat(id)}
+
 $("add").onsubmit=async e=>{
   e.preventDefault();
-  const f=$("add"),name=$("newname").value.trim();
+  const f=$("add"),name=$("newwhat").value.trim();
   if(f.querySelector(".btn:not([data-close])").disabled)return;
-  if(!name){fail(f,"Bitte eintragen, was fehlt.");$("newname").focus();return}
+  if(!name){fail(f,"Bitte eintragen, was fehlt.");$("newwhat").focus();return}
   // Nur derselbe Inhalt behält beim neuen Versuch seine Kennung. Geänderter Inhalt ist ein neuer Posten.
-  const qty=$("newqty").value.trim(),cat=f.elements.cat.value,key=JSON.stringify([name,qty,cat]),retry=drafts.has(key);
+  const qty=$("newqty").value.trim(),cat=picked;
+  if(editId){saveItem(f,{name,qty,cat});return}
+  const key=JSON.stringify([name,qty,cat]),retry=drafts.has(key);
   if(!retry)drafts.set(key,{id:"x"+Date.now()+Math.floor(Math.random()*1000),order:Date.now()});
   const {id,order}=drafts.get(key);
   let item={name,qty,cat,who:"",done:false,order};
-  fail(f);busy(f,true);
+  fail(f);busy(f,true);$("dadd").dataset.busy="1";
   try{
     // Kam der erste Versuch doch an, den Posten so lassen (vielleicht hat ihn schon jemand übernommen)
     const there=retry?await call("GET",itemPath(id)):null;
     if(there?.name)item=there;else await send("PUT",itemPath(id),item);
     drafts.delete(key);items[id]=item;
-    if($("newname").value.trim()===name)$("newname").value=$("newqty").value="";
+    if($("newwhat").value.trim()===name)$("newwhat").value=$("newqty").value="";
     $("dadd").close();
     if(filter==="mine")filter="all";
     render();toast(`${short(name)} steht auf der Liste.`);
-    const li=rows.get(id)?.li;
-    if(li){li.scrollIntoView({block:"center"});li.classList.add("flash");setTimeout(()=>li.classList.remove("flash"),2300)}
+    flash(id);
   }catch(err){
     console.error(err);
     const t="Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.";
     fail(f,t);if(!$("dadd").open)toast(t,"Öffnen",()=>$("dadd").showModal(),true);
-  }finally{busy(f,false,"Hinzufügen");load()}
+  }finally{busy(f,false,"Hinzufügen");delete $("dadd").dataset.busy;load()}
 };
-function askName(id){nameFor=id;fail($("nameform"));$("dname").showModal();$("pname").focus()}
-$("nameform").onsubmit=async e=>{
+function askName(id){nameFor=id;fail($("whoform"));$("dwho").showModal();$("pwho").focus()}
+$("whoform").onsubmit=async e=>{
   e.preventDefault();
-  const f=$("nameform"),names=allNames(),id=nameFor;
+  const f=$("whoform"),names=allNames(),id=nameFor;
   if(f.querySelector(".btn:not([data-close])").disabled)return;
-  let v=$("pname").value.trim().slice(0,30);
-  if(!v||v==="+"){fail(f,"Bitte einen Namen eintragen.");$("pname").focus();return}
+  let v=$("pwho").value.trim().slice(0,30);
+  if(!v||v==="+"){fail(f,"Bitte einen Namen eintragen.");$("pwho").focus();return}
   v=names.find(n=>n.toLowerCase()===v.toLowerCase())||v;
   fail(f);busy(f,true);
   try{
@@ -568,12 +700,12 @@ $("nameform").onsubmit=async e=>{
       // Jeder neue Name bekommt einen eigenen Schlüssel, damit zwei Handys sich nicht überschreiben
       await send("PUT","/people/"+encodeURIComponent("n-"+nameKey(v)),v);people=[...people,v];
     }
-    $("pname").value="";$("dname").close();
+    $("pwho").value="";$("dwho").close();
     typeof id==="function"?id(v):id===null?setMe(v):change(id,{who:v},true);
   }catch(err){
     console.error(err);
     const t="Nicht gespeichert. "+explain(err)+" Der Name bleibt stehen.";
-    fail(f,t);if(!$("dname").open)toast(t,"Öffnen",()=>$("dname").showModal(),true);
+    fail(f,t);if(!$("dwho").open)toast(t,"Öffnen",()=>$("dwho").showModal(),true);
   }finally{busy(f,false,"Übernehmen");load()}
 };
 $("delyes").onclick=()=>{$("ddel").close();onDelete()};
@@ -923,7 +1055,7 @@ $("back").onsubmit=async e=>{
 
 if(CODE.test(code)){load();setInterval(()=>{if(!document.hidden)load()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
 else{
-  const box=el("input",{className:"in",id:"link",type:"text",autocomplete:"off",placeholder:"https://…"}),err=el("p",{className:"err-line",hidden:true});
+  const box=el("input",{className:"in",id:"link",name:"search",type:"text",autocomplete:"off",placeholder:"https://…"}),err=el("p",{className:"err-line",hidden:true});
   box.setAttribute("aria-label","Link aus der Gruppe");box.setAttribute("autocapitalize","off");err.setAttribute("role","alert");
   const form=el("form",{noValidate:true},box,err,el("button",{className:"btn",textContent:"Liste öffnen"}));
   form.style.marginTop="16px";
