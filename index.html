@@ -84,6 +84,31 @@ li>input:checked::before{border-color:var(--night);background-color:var(--cheese
 @keyframes flash{0%,60%{background:color-mix(in srgb,var(--cheese) 38%,transparent)}}
 .who{display:flex;align-items:center;gap:10px;min-height:52px}
 .who .pick span{height:36px;border-radius:18px;font-size:1rem}
+/* Kosten */
+#costs{padding-top:6px}
+.sum{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 16px;padding:4px 0 14px;margin:0}
+.sum strong{font-size:2rem;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+.sum span{color:var(--mut)}
+.hint{margin:0;padding:0 0 10px;color:var(--mut);font-size:.9rem}
+#costs li{display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:4px 0}
+#costs li>input{flex:none;margin-left:-10px;margin-right:-6px;height:44px;align-items:center;padding:0}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.grow b{display:block;font-weight:600;font-size:1.0625rem}
+.grow small{color:var(--mut);font-size:.9rem}
+button.grow{min-height:44px;padding:4px 0;border:0;background:none;text-align:left}
+label.grow{cursor:pointer;min-height:44px}
+.more{min-height:48px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.eur{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.eur.minus{color:var(--free)}
+.pay{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--field);border-radius:22px;background:none;font-weight:600}
+.pay:disabled{opacity:.7}
+#costs .del{margin-right:-12px;margin-left:-6px;flex:none}
+#costs .out b{color:var(--mut);font-weight:500}
+nav .sep{flex:none;width:2px;margin:12px 2px;background:var(--night);opacity:.3}
+.payer{display:flex;margin-bottom:16px}
+.lab{font-weight:600;margin-bottom:5px}
+.payer .pick{max-width:100%}
+.payer .pick span{height:40px;border-radius:20px;font-size:1.0625rem}
 .empty{padding:36px 0;text-align:center;color:var(--mut)}
 .empty strong{display:block;color:var(--fg);font-size:1.2rem;margin-bottom:4px}
 .empty button{margin-top:16px}
@@ -122,9 +147,9 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 .err-line{color:var(--free);font-weight:600;margin:0 0 12px;overflow-wrap:anywhere}
 .acts{display:flex;gap:8px}
 .acts .btn:last-child{flex:1}
-@media (max-width:350px){h1{font-size:1.55rem}nav .wrap{gap:0;padding-inline:8px}nav button{padding:0 8px;font-size:.9375rem}}
+@media (max-width:350px){h1{font-size:1.55rem}nav .wrap{gap:0;padding-inline:8px}nav button{padding:0 7px;font-size:.9375rem}nav .sep{margin-inline:0}}
 @media (min-width:900px){
-  #list{columns:2;column-gap:56px}
+  #list,#costs{columns:2;column-gap:56px}
   h1{font-size:2.3rem}
   .burst{width:48px;height:48px}
   nav .wrap{gap:8px}
@@ -142,10 +167,12 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <p class="facts"><span>Donnerstag, 31. Dezember</span><b id="count"></b></p>
 <div class="fork" id="fork" aria-hidden="true"><span class="cube"></span><svg viewBox="0 0 44 20" fill="none" stroke="#231a42" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 10h41M42 3H22c-6 0-6 7-12 7 6 0 6 7 12 7h20"/></svg></div>
 </div></header>
-<nav aria-label="Liste filtern"><div class="wrap" id="tabs" hidden>
+<nav aria-label="Ansicht wählen"><div class="wrap" id="tabs" hidden>
 <button type="button" data-f="all" aria-pressed="true">Alle<span></span></button>
-<button type="button" data-f="free" aria-pressed="false">Noch frei<span></span></button>
+<button type="button" data-f="free" aria-pressed="false">Frei<span></span></button>
 <button type="button" data-f="mine" aria-pressed="false">Meine<span></span></button>
+<i class="sep" aria-hidden="true"></i>
+<button type="button" data-f="costs" aria-pressed="false">Kosten<span></span></button>
 </div>
 <div class="drip" aria-hidden="true"><svg><defs><pattern id="d" width="390" height="19" patternUnits="userSpaceOnUse"><path fill="currentColor" d="M0 0h390v4c-14 0-16 1-22 1-9 0-8 9-15 9s-6-9-15-9c-26 0-40 1-66 1-10 0-7 12-15 12s-6-12-16-12c-10 0-8 5-14 5s-5-5-14-5c-30 0-52-1-82-1-10 0-8 11-16 11s-7-11-16-11c-10 0-8 3-14 3s-5-3-13-3C44 5 24 4 0 4z"/></pattern></defs><rect width="100%" height="19" fill="url(#d)"/></svg></div>
 </nav>
@@ -155,13 +182,14 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <div id="who" class="who" hidden><span id="wholabel">Posten von</span></div>
 <div id="list"></div>
 <div id="none" class="empty" hidden></div>
-<p class="note">Wählt bei einem Posten euren Namen aus und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p>
+<div id="costs" hidden></div>
+<p class="note" id="note">Wählt bei einem Posten euren Namen aus und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p>
 </div>
 </main>
 <div class="dock">
 <div id="toast" class="toast" role="status" hidden><p></p><button type="button" id="act"></button><button type="button" id="shut" aria-label="Hinweis schließen">OK</button></div>
 <div id="net" class="toast" role="status" hidden><p></p></div>
-<div class="bar" id="bar" hidden><button type="button" class="btn" id="open"><span aria-hidden="true">+</span> Etwas ergänzen</button></div>
+<div class="bar" id="bar" hidden><button type="button" class="btn" id="open"><span aria-hidden="true">+</span> <span id="opentext">Etwas ergänzen</span></button></div>
 </div>
 
 <dialog id="dadd" aria-labelledby="tadd"><form id="add" novalidate>
@@ -175,6 +203,31 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Hinzufügen</button></div>
 </form></dialog>
 
+<dialog id="dcost" aria-labelledby="tcost"><form id="cost" novalidate>
+<h2 id="tcost">Ausgabe eintragen</h2>
+<label class="f" for="cwhat">Wofür?</label>
+<input class="in" id="cwhat" maxlength="80" autocomplete="off" enterkeyhint="done">
+<label class="f" for="camount">Betrag in Euro</label>
+<input class="in" id="camount" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
+<div class="lab">Wer hat bezahlt?</div>
+<div class="payer" id="cpayer"></div>
+<p class="err-line" role="alert" hidden></p>
+<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+</form></dialog>
+
+<dialog id="dback" aria-labelledby="tback"><form id="back" novalidate>
+<h2 id="tback">Andere Zahlung eintragen</h2>
+<p class="hint">Für Geld, das schon geflossen ist, aber oben nicht so in der Liste steht.</p>
+<div class="lab">Von wem?</div>
+<div class="payer" id="bfrom"></div>
+<div class="lab">An wen?</div>
+<div class="payer" id="bto"></div>
+<label class="f" for="bamount">Betrag in Euro</label>
+<input class="in" id="bamount" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
+<p class="err-line" role="alert" hidden></p>
+<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+</form></dialog>
+
 <dialog id="dname" aria-labelledby="tname"><form id="nameform" novalidate>
 <h2 id="tname">Anderer Name</h2>
 <label class="f" for="pname">Name</label>
@@ -185,7 +238,7 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 
 <dialog id="ddel" aria-labelledby="tdel">
 <h2 id="tdel"></h2>
-<p style="margin:0 0 16px">Der Posten verschwindet für alle.</p>
+<p id="pdel" style="margin:0 0 16px"></p>
 <div class="acts"><button type="button" class="btn danger" id="delyes">Löschen</button><button type="button" class="btn quiet" data-close autofocus>Behalten</button></div>
 </dialog>
 
@@ -200,7 +253,7 @@ const text=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const [code,setup=""]=location.hash.slice(1).split("/");
 const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
 const itemPath=id=>"/items/"+encodeURIComponent(id);
-let items={},people=[],saving=0,rev=0,loading=false,ready=false,filter="all";
+let items={},people=[],costs={},nosplit={},saving=0,rev=0,loading=false,ready=false,filter="all";
 let me="";try{me=localStorage.getItem("fondue-ich")||""}catch{}
 
 /* Daten */
@@ -230,7 +283,7 @@ async function load(){
       ppl=merged;
     }
     if(at===rev){ // sonst wurde inzwischen etwas gespeichert, dann ist dieser Stand veraltet
-      items=data.items||{};people=ppl;ready=true;
+      items=data.items||{};people=ppl;costs=data.costs||{};nosplit=data.nosplit||{};ready=true;
       $("state").hidden=true;$("app").hidden=$("tabs").hidden=$("bar").hidden=false;
       render();
     }
@@ -299,7 +352,7 @@ $("shut").onclick=()=>toast();
 
 /* Anzeige */
 const all=()=>Object.entries(items).filter(([,i])=>i&&i.name).map(([id,i])=>({id,name:String(i.name),qty:String(i.qty??""),cat:CATS.includes(i.cat)?i.cat:"Sonstiges",who:String(i.who||""),done:!!i.done,order:+i.order||0}));
-const allNames=()=>[...new Set([...people,...all().map(i=>i.who)].filter(Boolean))];
+const allNames=()=>[...new Set([...people,...all().map(i=>i.who),...costList().flatMap(c=>[c.by,c.to])].filter(Boolean))];
 const isFree=i=>!i.who&&!i.done;
 const shown=i=>filter==="all"||(filter==="free"?isFree(i):!!me&&i.who===me);
 const rows=new Map(),groups=new Map();
@@ -327,7 +380,7 @@ function makeRow(id){
   box.onchange=()=>change(id,{done:box.checked},true);
   const who=picker(v=>v==="+"?askName(id):change(id,{who:v},true));
   const del=el("button",{type:"button",className:"del",innerHTML:BIN});
-  del.onclick=()=>{toDelete=id;text($("tdel"),`${short(items[id]?.name||"Posten")} löschen?`);$("ddel").showModal()};
+  del.onclick=()=>askDelete(`${short(items[id]?.name||"Posten")} löschen?`,"Der Posten verschwindet für alle.",()=>remove(id));
   const li=el("li",{},box,name,del,el("div",{className:"meta"},qty,who.box));
   return{li,update(i){
     if(box.checked!==i.done)box.checked=i.done;
@@ -353,10 +406,15 @@ function render(){
   text($("count"),!list.length?"":done===list.length?"Alles besorgt. Guten Rutsch!":`${done} von ${list.length} besorgt`);
   $("fork").style.setProperty("--p",list.length?done/list.length:0);
   const n={all:list.length,free:list.filter(isFree).length,mine:me?list.filter(i=>i.who===me).length:""};
-  for(const b of $("tabs").children){text(b.lastChild,n[b.dataset.f]===""?"":" "+n[b.dataset.f]);b.setAttribute("aria-pressed",String(b.dataset.f===filter))}
+  for(const b of $("tabs").querySelectorAll("button")){const c=n[b.dataset.f]??"";text(b.lastChild,c===""?"":" "+c);b.setAttribute("aria-pressed",String(b.dataset.f===filter))}
   // Solange ein Auswahlfeld offen sein kann, bleibt die Liste unberührt
   const act=document.activeElement;
   if(act?.tagName==="SELECT")return;
+
+  const money=filter==="costs";
+  $("costs").hidden=!money;$("list").hidden=$("note").hidden=money;
+  text($("opentext"),money?"Ausgabe eintragen":"Etwas ergänzen");
+  if(money){$("who").hidden=$("none").hidden=true;renderCosts();return}
 
   const edge=document.querySelector("nav").getBoundingClientRect().bottom;
   let anchor=null,before=0;
@@ -401,12 +459,14 @@ $("tabs").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.f)}
 document.addEventListener("pointerdown",e=>{const a=document.activeElement;if(a?.tagName==="SELECT"&&e.target!==a)a.blur()},true);
 
 /* Blätter */
-let toDelete=null,nameFor=null;
+let onDelete=null,nameFor=null;
+function askDelete(title,info,fn){onDelete=fn;text($("tdel"),title);text($("pdel"),info);$("ddel").showModal()}
 const drafts=new Map(); // Inhalt -> Kennung eines Versuchs ohne Bestätigung
 for(const d of document.querySelectorAll("dialog")){
   let down=false;
   d.onpointerdown=e=>down=e.target===d&&out(d,e);
-  d.onclick=e=>{if(e.target.closest("[data-close]")||down&&e.target===d&&out(d,e))d.close();down=false};
+  d.oncancel=e=>{if(d.dataset.busy)e.preventDefault()};
+  d.onclick=e=>{if(d.dataset.busy)return;if(e.target.closest("[data-close]")||down&&e.target===d&&out(d,e))d.close();down=false};
 }
 const out=(d,e)=>{const r=d.getBoundingClientRect();return e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right};
 const fail=(form,t)=>{const p=form.querySelector(".err-line");p.hidden=!t;text(p,t||"");if(t)p.scrollIntoView({block:"nearest"})};
@@ -416,7 +476,7 @@ const vv=window.visualViewport;
 if(vv){const fit=()=>{const s=document.documentElement.style,k=innerWidth<900&&vv.scale<1.05?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;s.setProperty("--kb",k+"px");s.setProperty("--vh",vv.height+"px")};vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);fit()}
 
 CATS.forEach((c,n)=>$("newcat").append(el("label",{},el("input",{type:"radio",name:"cat",value:c,checked:!n}),el("span",{textContent:c}))));
-$("open").onclick=()=>{fail($("add"));$("dadd").showModal();$("newname").focus()};
+$("open").onclick=()=>{if(filter==="costs"){openCost();return}fail($("add"));$("dadd").showModal();$("newname").focus()};
 $("add").onsubmit=async e=>{
   e.preventDefault();
   const f=$("add"),name=$("newname").value.trim();
@@ -455,16 +515,255 @@ $("nameform").onsubmit=async e=>{
   v=names.find(n=>n.toLowerCase()===v.toLowerCase())||v;
   fail(f);busy(f,true);
   try{
-    if(!names.includes(v)){await send("PUT","/people",[...names,v]);people=[...names,v]}
+    if(!names.includes(v)){
+      // Jeder neue Name bekommt einen eigenen Schlüssel, damit zwei Handys sich nicht überschreiben
+      await send("PUT","/people/"+encodeURIComponent("n-"+nameKey(v)),v);people=[...people,v];
+    }
     $("pname").value="";$("dname").close();
-    id===null?setMe(v):change(id,{who:v},true);
+    typeof id==="function"?id(v):id===null?setMe(v):change(id,{who:v},true);
   }catch(err){
     console.error(err);
     const t="Nicht gespeichert. "+explain(err)+" Der Name bleibt stehen.";
     fail(f,t);if(!$("dname").open)toast(t,"Öffnen",()=>$("dname").showModal(),true);
   }finally{busy(f,false,"Übernehmen");load()}
 };
-$("delyes").onclick=()=>{$("ddel").close();remove(toDelete)};
+$("delyes").onclick=()=>{$("ddel").close();onDelete()};
+
+/* Kosten: gerechnet wird nur in ganzen Cent */
+const eur=new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}),euro=c=>eur.format(c/100);
+const costPath=id=>"/costs/"+encodeURIComponent(id);
+// Firebase verbietet . # $ [ ] / in Schlüsseln, deshalb wird der Name kodiert
+const nameKey=n=>encodeURIComponent(n).replace(/\./g,"%2E");
+function toCents(t){
+  t=t.trim().replace(/^€\s*|\s*€$/g,"");
+  if(/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(t))t=t.replace(/\./g,"");
+  if(!/^\d{1,5}([.,]\d{1,2})?$/.test(t))return 0;
+  const[a,b=""]=t.split(/[.,]/);return +a*100+ +b.padEnd(2,"0");
+}
+// Ausgabe: {what,cents,by,at}. Rückzahlung: {to,cents,by,at}
+function costList(){return Object.entries(costs).filter(([,c])=>c&&Number.isInteger(c.cents)&&c.cents>0&&c.by&&c.at&&(c.what||c.to)).map(([id,c])=>({id,what:String(c.what||""),cents:c.cents,by:String(c.by),to:String(c.to||""),at:+c.at||0})).sort((a,b)=>b.at-a.at||(a.id<b.id?-1:1))}
+// Gleiche Anteile an der Gesamtsumme. Übrige Cent gehen einzeln an die Ersten im Alphabet.
+function settle(names,out,list){
+  const paid=new Map(names.map(n=>[n,0])),bal=new Map(paid),add=(m,n,c)=>m.set(n,(m.get(n)||0)+c);
+  let total=0;
+  for(const c of list){
+    add(bal,c.by,c.cents);
+    if(c.to)add(bal,c.to,-c.cents);else{add(paid,c.by,c.cents);total+=c.cents}
+  }
+  const group=names.filter(n=>!out(n)).sort(),share=group.length?Math.floor(total/group.length):0,rest=group.length?total-share*group.length:0;
+  group.forEach((n,k)=>add(bal,n,-share-(k<rest?1:0)));
+  // Schulden und Guthaben in fester Namensreihenfolge aneinanderlegen. Ist eine Zahlung abgehakt,
+  // schrumpfen beide Seiten an derselben Stelle, und alle übrigen Zahlungen bleiben, wie sie waren.
+  const moves=[];
+  if(group.length){
+    const open=[...bal].map(([n,c])=>({n,c})).sort((a,b)=>a.n<b.n?-1:1),owe=open.filter(o=>o.c<0),get=open.filter(o=>o.c>0);
+    for(let i=0,k=0;i<owe.length&&k<get.length;){
+      const c=Math.min(-owe[i].c,get[k].c);
+      moves.push({from:owe[i].n,to:get[k].n,cents:c});
+      owe[i].c+=c;get[k].c-=c;
+      if(!owe[i].c)i++;if(!get[k].c)k++;
+    }
+  }
+  return{total,group,share,rest,paid,bal,moves};
+}
+const isOut=n=>!!nosplit[nameKey(n)];
+const ledger=()=>settle(allNames(),isOut,costList());
+const signed=c=>(c>0?"+":c<0?"−":"")+euro(Math.abs(c));
+
+let costSnap="";
+function renderCosts(){
+  const list=costList(),L=ledger(),names=allNames(),n=L.group.length;
+  const snap=JSON.stringify([list,names,L.group,me]);
+  if(snap===costSnap)return;
+  costSnap=snap;
+  const root=$("costs"),focus=document.activeElement?.dataset?.k,edge=document.querySelector("nav").getBoundingClientRect().bottom;
+  const at=scrollY>0?[...root.querySelectorAll("li[data-row]")].map(e=>[e.dataset.row,e.getBoundingClientRect()]).filter(([,r])=>r.bottom>edge+20):[];
+  const li=(row,...k)=>{const e=el("li",{},...k);e.dataset.row=row;return e};
+  const key=(e,k)=>{e.dataset.k=k;return e};
+  const sec=(title,right,...k)=>el("section",{},el("h2",{},title,el("small",{textContent:right})),...k);
+  const spent=list.filter(c=>!c.to),back=list.filter(c=>c.to);
+  const out=[];
+
+  const per=!n?"Niemand teilt mit":`${n} ${n===1?"Person":"Personen"}, je ${L.rest?"ca. ":""}${euro(Math.round(L.total/n))}`;
+  const first=el("section",{},el("p",{className:"sum"},el("strong",{textContent:euro(L.total)}),el("span",{textContent:per})));
+  if(L.moves.length){
+    first.append(el("h2",{},"Wer zahlt wem"),el("p",{className:"hint",textContent:"Zwischenstand. Überweist erst, wenn alle Ausgaben eingetragen sind."}),
+      el("ul",{},...L.moves.map(m=>{
+        const b=key(el("button",{type:"button",className:"pay",textContent:"Bezahlt"}),"pay:"+m.from+">"+m.to);
+        b.setAttribute("aria-label",`${m.from} hat ${m.to} ${euro(m.cents)} bezahlt`);
+        b.onclick=()=>markPaid(m,b);
+        return li("m:"+m.from+">"+m.to,el("div",{className:"grow"},el("b",{textContent:`${m.from} an ${m.to}`})),el("span",{className:"eur",textContent:euro(m.cents)}),b);
+      })));
+  }else first.append(el("p",{className:"hint",textContent:!list.length?"Noch keine Ausgaben. Tragt ein, was ihr bezahlt habt, dann steht hier, wer wem etwas schuldet.":!n?"Wählt unten aus, wer sich die Kosten teilt.":"Alles ausgeglichen."}));
+  out.push(first);
+
+  const bin=(c,title,info)=>{
+    const d=key(el("button",{type:"button",className:"del",innerHTML:BIN}),"del:"+c.id);
+    d.setAttribute("aria-label",title+" löschen");d.onclick=()=>askDelete(title+" löschen?",info,()=>dropCost(c.id,costs[c.id]?.at));return d;
+  };
+  if(spent.length)out.push(sec("Ausgaben",String(spent.length),el("ul",{},...spent.map(c=>{
+    const b=key(el("button",{type:"button",className:"grow"},el("b",{textContent:c.what||"Ausgabe"}),el("small",{textContent:`${c.by} hat bezahlt`})),"edit:"+c.id);
+    b.setAttribute("aria-label",`${c.what}, ${euro(c.cents)}, ${c.by} hat bezahlt. Bearbeiten`);
+    b.onclick=()=>openCost(c.id);
+    return li("c:"+c.id,b,el("span",{className:"eur",textContent:euro(c.cents)}),bin(c,short(c.what||"Ausgabe"),"Die Ausgabe verschwindet für alle und wird nicht mehr geteilt."));
+  }))));
+  if(back.length)out.push(sec("Schon zurückgezahlt",String(back.length),el("ul",{},...back.map(c=>
+    li("c:"+c.id,el("div",{className:"grow"},el("b",{textContent:`${c.by} an ${c.to}`})),el("span",{className:"eur",textContent:euro(c.cents)}),bin(c,`Zahlung von ${c.by} an ${c.to}`,"Der Betrag gilt dann wieder als offen."))))));
+
+  if(spent.length)out.push(el("section",{},key(el("button",{type:"button",className:"more",textContent:"Andere Zahlung eintragen",onclick:openBack}),"back")));
+
+  out.push(sec("Wer teilt mit",`${n} von ${names.length}`,el("p",{className:"hint",textContent:"Plus heißt: bekommt Geld zurück. Minus heißt: muss noch zahlen."}),el("ul",{},...names.map((name,k)=>{
+    const o=isOut(name),bal=L.bal.get(name)||0,box=key(el("input",{type:"checkbox",id:"s-"+k,checked:!o}),"in:"+name);
+    box.onchange=()=>setSplit(name,box.checked);
+    const row=li("p:"+name,box,el("label",{className:"grow",htmlFor:box.id},el("b",{textContent:name+(name===me?" (du)":"")}),el("small",{textContent:(o?"teilt nicht mit, ":"")+"hat "+euro(L.paid.get(name)||0)+" ausgegeben"})),el("span",{className:"eur"+(bal<0?" minus":""),textContent:n?signed(bal):""}));
+    if(o)row.classList.add("out");
+    return row;
+  })),key(el("button",{type:"button",className:"more",textContent:"Weitere Person hinzufügen",onclick:()=>askName(v=>toast(`${v} steht bei „Wer teilt mit“.`))}),"more")));
+  root.replaceChildren(...out);
+  const find=(attr,v)=>[...root.querySelectorAll(`[data-${attr}]`)].find(e=>e.dataset[attr]===v);
+  if(focus)find("k",focus)?.focus({preventScroll:true});
+  for(const[row,r]of at){const e=find("row",row);if(e){const d=e.getBoundingClientRect().top-r.top;if(Math.abs(d)>.5)scrollBy({top:d,behavior:"instant"});break}}
+}
+
+// Sofort anzeigen, dann speichern. Bei Fehler alten Eintrag zurückholen und Wiederholung anbieten.
+async function store(map,id,value,write,label,done,again=()=>store(map,id,value,write,label,done)){
+  const had=map()[id];
+  const put=v=>{if(v===undefined)delete map()[id];else map()[id]=v;render()};
+  put(value);toast();
+  try{done?.(await write())}
+  catch(e){console.error(e);put(had);toast(`Nicht gespeichert: ${label}. ${explain(e)}`,"Erneut versuchen",again,true)}
+  load();
+}
+const theCosts=()=>costs,theOut=()=>nosplit;
+const CHANGED="Der Stand hat sich inzwischen geändert. Bitte noch einmal prüfen.";
+// at sichert ab, dass genau der angezeigte Eintrag gelöscht wird
+function dropCost(id,at=costs[id]?.at){
+  const c=costs[id];if(!c||c.at!==at){render();toast(CHANGED);return}
+  const label=c.to?`Zahlung von ${c.by} an ${c.to}`:short(c.what||"Ausgabe");
+  store(theCosts,id,undefined,async()=>{
+    const cur=await call("GET",costPath(id));if(cur&&cur.at!==at)return"changed";
+    await send("DELETE",costPath(id));
+  },label,r=>toast(r==="changed"?CHANGED:`${label} ist gelöscht.`),()=>dropCost(id,at));
+}
+function setSplit(name,on){
+  const k=nameKey(name),path="/nosplit/"+encodeURIComponent(k);
+  store(theOut,k,on?undefined:true,()=>on?send("DELETE",path):send("PUT",path,true),name,()=>toast(on?`${name} teilt wieder mit.`:`${name} teilt nicht mehr mit.`));
+}
+// Die Kennung hängt nur am Paar und der laufenden Nummer. Haken zwei Handys dieselbe Zahlung ab,
+// schreiben beide denselben Eintrag, auch wenn dazwischen etwas anderes gebucht wurde.
+function payId(m){
+  const pair="r-"+nameKey(m.from)+">"+nameKey(m.to)+"-";
+  let k=0;while(costs[pair+k])k++;
+  return pair+k;
+}
+async function markPaid(m,b){
+  b.disabled=true;
+  const label=`${m.from} an ${m.to}, ${euro(m.cents)}`;
+  try{
+    // Erst den neuesten Stand holen: vielleicht hat es schon jemand abgehakt
+    const data=await call("GET","");
+    costs=data?.costs||{};nosplit=data?.nosplit||{};
+    if(!ledger().moves.some(x=>x.from===m.from&&x.to===m.to&&x.cents===m.cents)){render();toast(CHANGED);return}
+    const id=payId(m),v={by:m.from,to:m.to,cents:m.cents,at:Date.now()};
+    await store(theCosts,id,v,()=>send("PUT",costPath(id),v),label,()=>toast(`${label} ist bezahlt.`,"Rückgängig",()=>dropCost(id,v.at)),()=>markPaid(m,b));
+  }catch(e){console.error(e);toast(`Nicht gespeichert: ${label}. ${explain(e)}`,"Erneut versuchen",()=>markPaid(m,b),true)}
+  finally{b.disabled=false}
+}
+
+let costId=null,payer="",shownCost=null,pending=null; // pending: neuer Eintrag, dessen Speichern nicht bestätigt wurde
+const payPick=picker(v=>v==="+"?askName(setPayer):setPayer(v));
+$("cpayer").append(payPick.box);
+function setPayer(v){payer=v;payPick.set(v,"Name wählen","Wer hat bezahlt?")}
+function openCost(id=null){
+  const c=id&&costs[id],f=$("cost");
+  if(id&&!c){render();return}
+  // Eine abgebrochene neue Eingabe bleibt stehen, ein bearbeiteter Eintrag wird immer frisch geladen
+  if(!c&&pending){
+    // Kam der unbestätigte Eintrag doch an, steht er schon in der Liste: leer anfangen
+    if(costs[pending.id]){pending=null;$("cwhat").value=$("camount").value="";payer=""}else pending.reopened=true;
+  }
+  if(c||costId){$("cwhat").value=c?c.what||"":"";$("camount").value=c?(c.cents/100).toFixed(2).replace(".",","):"";setPayer(c?String(c.by):me)}
+  else setPayer(payer||me);
+  costId=id;shownCost=c?{what:String(c.what||""),cents:c.cents,by:String(c.by)}:null;
+  text($("tcost"),c?"Ausgabe ändern":"Ausgabe eintragen");
+  fail(f);$("dcost").showModal();if(!c)$("cwhat").focus();
+}
+$("cost").onsubmit=async e=>{
+  e.preventDefault();
+  const f=$("cost"),what=$("cwhat").value.trim(),cents=toCents($("camount").value),by=payer,id0=costId;
+  if(f.querySelector(".btn:not([data-close])").disabled)return;
+  if(!what){fail(f,"Bitte eintragen, wofür das Geld war.");$("cwhat").focus();return}
+  if(!cents){fail(f,"Bitte einen Betrag wie 23,50 eintragen.");$("camount").focus();return}
+  if(!by){fail(f,"Bitte auswählen, wer bezahlt hat.");return}
+  fail(f);busy(f,true);$("dcost").dataset.busy="1";
+  const done=()=>{costId=null;$("cwhat").value=$("camount").value="";payer="";$("dcost").close();render()};
+  try{
+    let id=id0,v={what,cents,by};
+    if(id0){
+      const cur=await call("GET",costPath(id));
+      if(!cur){delete costs[id];done();toast("Diese Ausgabe hat inzwischen jemand gelöscht.");return}
+      // Nur schreiben, was hier geändert wurde. Hat jemand dasselbe Feld geändert, erst nachfragen.
+      const patch={},clash=[];
+      for(const k in v)if(v[k]!==shownCost[k]){patch[k]=v[k];if(cur[k]!==shownCost[k]&&cur[k]!==v[k])clash.push(k)}
+      if(clash.length){
+        if(!("what"in patch))$("cwhat").value=cur.what;
+        if(!("cents"in patch))$("camount").value=(cur.cents/100).toFixed(2).replace(".",",");
+        if(!("by"in patch))setPayer(cur.by);
+        shownCost={what:cur.what,cents:cur.cents,by:cur.by};costs[id]=cur;
+        fail(f,`Jemand hat das gerade geändert auf: ${short(cur.what)}, ${euro(cur.cents)}, ${cur.by}. Mit „Speichern“ überschreibst du es.`);return;
+      }
+      if(Object.keys(patch).length)await send("PATCH",costPath(id),patch);
+      v={...cur,...patch};
+    }else{
+      const fresh=()=>({id:"k"+Date.now()+Math.floor(Math.random()*1000),at:Date.now()});
+      const there=pending?await call("GET",costPath(pending.id)):null;
+      if(there&&JSON.stringify([there.what,there.cents,there.by])!==pending.sent&&!pending.reopened){
+        costs[pending.id]=there;pending=null;done();toast(`Dein Eintrag war schon gespeichert und wurde inzwischen geändert: ${short(there.what)}, ${euro(there.cents)}, ${there.by}.`);return;
+      }
+      const same=there&&there.what===what&&there.cents===cents&&there.by===by;
+      // Im selben Blatt korrigiert: Eintrag ersetzen. Später etwas anderes eingetragen: neuer Eintrag.
+      if(!pending||there&&!same&&pending.reopened)pending=fresh();
+      id=pending.id;v.at=pending.at;pending.sent=JSON.stringify([what,cents,by]);
+      if(same)v=there;else await send("PUT",costPath(id),v);
+      pending=null;
+    }
+    costs[id]=v;done();toast(`${short(what)} mit ${euro(cents)} ist gespeichert.`);
+  }catch(err){
+    console.error(err);
+    const t="Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.";
+    fail(f,t);if(!$("dcost").open)toast(t,"Öffnen",()=>$("dcost").showModal(),true);
+  }finally{busy(f,false,"Speichern");delete $("dcost").dataset.busy;load()}
+};
+
+/* Zahlung, die nicht in den Vorschlägen steht */
+let bFrom="",bTo="",backId=null;
+const fromPick=picker(v=>v==="+"?askName(setFrom):setFrom(v)),toPick=picker(v=>v==="+"?askName(setTo):setTo(v));
+$("bfrom").append(fromPick.box);$("bto").append(toPick.box);
+function setFrom(v){bFrom=v;fromPick.set(v,"Name wählen","Von wem?")}
+function setTo(v){bTo=v;toPick.set(v,"Name wählen","An wen?")}
+function openBack(){
+  if(!backId||costs[backId]){backId=null;bFrom=me;bTo="";$("bamount").value=""}
+  setFrom(bFrom);setTo(bTo);fail($("back"));$("dback").showModal();
+}
+$("back").onsubmit=async e=>{
+  e.preventDefault();
+  const f=$("back"),cents=toCents($("bamount").value),by=bFrom,to=bTo;
+  if(f.querySelector(".btn:not([data-close])").disabled)return;
+  if(!by||!to){fail(f,"Bitte beide Namen auswählen.");return}
+  if(by===to){fail(f,"Bitte zwei verschiedene Namen auswählen.");return}
+  if(!cents){fail(f,"Bitte einen Betrag wie 23,50 eintragen.");$("bamount").focus();return}
+  fail(f);busy(f,true);$("dback").dataset.busy="1";
+  backId??="b"+Date.now()+Math.floor(Math.random()*1000); // bleibt bis zur Bestätigung gleich, also nie doppelt
+  try{
+    const v={by,to,cents,at:Date.now()};
+    await send("PUT",costPath(backId),v);costs[backId]=v;backId=null;
+    $("dback").close();render();toast(`${by} an ${to}, ${euro(cents)} ist eingetragen.`);
+  }catch(err){
+    console.error(err);
+    const t="Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.";
+    fail(f,t);if(!$("dback").open)toast(t,"Öffnen",()=>$("dback").showModal(),true);
+  }finally{busy(f,false,"Speichern");delete $("dback").dataset.busy;load()}
+};
 
 if(/^[a-f0-9]{32}$/.test(code)){load();setInterval(()=>{if(!document.hidden)load()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
 else $("state").replaceChildren(el("strong",{textContent:"Der Link ist unvollständig."}),"Bitte öffne den vollständigen Link aus der Gruppe.");
