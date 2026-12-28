@@ -5,6 +5,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffc72e">
 <title>Silvester-Fondue</title>
+<!-- Home-Bildschirm: bewusst ohne Manifest. Nur so übernimmt das iPhone die aktuelle Adresse samt Code hinter dem # -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fondue">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
@@ -43,7 +51,8 @@ h1{font-synthesis:none;font:800 1.8rem/1.15 "Bagel Fat One",Figtree,system-ui,sa
 .cube{position:absolute;z-index:1;top:3.5px;left:calc(34px + (100% - 74px)*var(--p,0));width:22px;height:22px;border-radius:5px;background:#fff3d6;border:3px solid #8f4a12;transform:rotate(-8deg);transition:left .5s cubic-bezier(.3,1.3,.6,1)}
 
 /* Filterleiste mit Schmelzkante: die Liste läuft unter dem Käse durch */
-nav{position:sticky;top:0;z-index:5;background:var(--cheese);color:var(--night);padding-block:4px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);z-index:5;background:var(--cheese)}
+nav{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--cheese);color:var(--night);padding-block:4px}
 nav .wrap{display:flex;gap:4px}
 nav button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;border-radius:22px;background:none;color:var(--night);font-weight:600;white-space:nowrap}
 nav button span{font-weight:700;margin-left:3px;font-variant-numeric:tabular-nums}
@@ -254,7 +263,10 @@ const $=id=>document.getElementById(id);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 // Text nur ändern, wenn nötig. Immer als Text, nie als HTML.
 const text=(e,t)=>{if(e.textContent!==t)e.textContent=t};
-const [code,setup=""]=location.hash.slice(1).split("/");
+const CODE=/^[a-f0-9]{32}$/;
+let [code,setup=""]=location.hash.slice(1).split("/");
+// Startet die App ohne Code in der Adresse, gilt der zuletzt benutzte
+try{if(CODE.test(code))localStorage.setItem("fondue-code",code);else if(!code)code=localStorage.getItem("fondue-code")||""}catch{}
 const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
 const itemPath=id=>"/items/"+encodeURIComponent(id);
 let items={},people=[],costs={},nosplit={},saving=0,rev=0,loading=false,ready=false,filter="all";
@@ -769,8 +781,19 @@ $("back").onsubmit=async e=>{
   }finally{busy(f,false,"Speichern");delete $("dback").dataset.busy;load()}
 };
 
-if(/^[a-f0-9]{32}$/.test(code)){load();setInterval(()=>{if(!document.hidden)load()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
-else $("state").replaceChildren(el("strong",{textContent:"Der Link ist unvollständig."}),"Bitte öffne den vollständigen Link aus der Gruppe.");
+if(CODE.test(code)){load();setInterval(()=>{if(!document.hidden)load()},4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()})}
+else{
+  const box=el("input",{className:"in",id:"link",type:"text",autocomplete:"off",placeholder:"https://…"}),err=el("p",{className:"err-line",hidden:true});
+  box.setAttribute("aria-label","Link aus der Gruppe");box.setAttribute("autocapitalize","off");err.setAttribute("role","alert");
+  const form=el("form",{noValidate:true},box,err,el("button",{className:"btn",textContent:"Liste öffnen"}));
+  form.style.marginTop="16px";
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const m=box.value.match(/#([a-f0-9]{32})(?![a-f0-9])/);
+    if(m)location.hash=m[1];else fail(form,"Darin fehlt der Code hinter dem #. Kopiere den ganzen Link aus der Gruppe.");
+  };
+  $("state").replaceChildren(el("strong",{textContent:"Der Link ist unvollständig."}),"Öffne den vollständigen Link aus der Gruppe oder füge ihn hier ein.",form);
+}
 window.addEventListener("hashchange",()=>location.reload());
 </script>
 </body></html>
