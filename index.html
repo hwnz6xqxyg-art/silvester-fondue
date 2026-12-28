@@ -284,7 +284,7 @@ dialog>form{padding-bottom:16px}
 </form></dialog>
 
 <dialog id="dwho" aria-labelledby="twho"><form id="whoform" novalidate>
-<h2 id="twho">Anderer Name</h2>
+<h2 id="twho">Andere Person</h2>
 <label class="f" for="pwho">Name</label>
 <input class="in" id="pwho" name="search" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done">
 <div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Übernehmen</button></div>
@@ -427,6 +427,8 @@ const BIN='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-wid
 function picker(onpick){
   const label=el("i"),sel=el("select"),box=el("span",{className:"pick"},el("span",{},label),sel);
   box.firstChild.setAttribute("aria-hidden","true");
+  // Kein Teil des Formulars: Safari hielte es wegen der Namen sonst für ein Kontaktformular („Kontakt autom. ausfüllen“)
+  sel.setAttribute("form","-");
   let value="",snap="";
   sel.onchange=()=>{const v=sel.value;sel.value=value;sel.blur();onpick(v)};
   sel.onblur=()=>setTimeout(render,300); // verschobene Aktualisierung nachholen
@@ -434,7 +436,7 @@ function picker(onpick){
     const names=allNames();if(v&&!names.includes(v))names.push(v);
     if(names.includes(me))names.unshift(...names.splice(names.indexOf(me),1));
     const s=JSON.stringify([names,empty]);
-    if(s!==snap){snap=s;sel.replaceChildren(...[["",empty],...names.map(n=>[n,n]),["+","Anderer Name …"]].map(([value,textContent])=>el("option",{value,textContent})))}
+    if(s!==snap){snap=s;sel.replaceChildren(...[["",empty],...names.map(n=>[n,n]),["+","Andere Person …"]].map(([value,textContent])=>el("option",{value,textContent})))}
     value=v;if(sel.value!==v)sel.value=v;
     text(label,v||empty);sel.setAttribute("aria-label",aria);
     box.classList.toggle("free",!v);box.classList.toggle("mine",!!v&&v===me);
@@ -500,7 +502,7 @@ function render(){
   for(const id of rows.keys())if(!items[id])rows.delete(id);
 
   $("who").hidden=filter!=="mine";
-  mine.set(me,"Name wählen","Wessen Posten anzeigen?");
+  mine.set(me,"Bitte wählen","Wessen Posten anzeigen?");
   const empty=!list.length?["Die Liste ist leer.","Tragt ein, was besorgt werden soll.",""]:secs.length?null:
     filter==="free"?["Alles vergeben.","Für jeden offenen Posten steht ein Name.",""]:
     !me?["Wer bist du?","Wähle oben deinen Namen, dann siehst du hier deine Posten.",""]:
@@ -891,7 +893,7 @@ const splitOn=new Set();
 function openSplit(){
   splitOn.clear();
   $("splitwho").replaceChildren(...allNames().map(n=>{
-    const box=el("input",{type:"checkbox",checked:!isOut(n)});if(box.checked)splitOn.add(n);
+    const box=el("input",{type:"checkbox",checked:!isOut(n)});box.setAttribute("form","-");if(box.checked)splitOn.add(n);
     box.dataset.was=box.checked?"1":"";box.value=n;
     box.onchange=()=>box.checked?splitOn.add(n):splitOn.delete(n);
     return el("label",{},box,el("span",{textContent:n}));
@@ -949,13 +951,13 @@ function drawFor(){
   const names=allNames(),on=new Set(forWho||groupNow());
   const count=()=>text($("cforn"),forWho?`${forWho.length} von ${names.length}`:"alle");
   $("cfor").replaceChildren(...names.map(n=>{
-    const box=el("input",{type:"checkbox",checked:on.has(n)});
+    const box=el("input",{type:"checkbox",checked:on.has(n)});box.setAttribute("form","-");
     box.onchange=()=>{box.checked?on.add(n):on.delete(n);const f=[...on].sort();forWho=JSON.stringify(f)===JSON.stringify(groupNow())?null:f;count()};
     return el("label",{},box,el("span",{textContent:n}));
   }));
   count();
 }
-function setPayer(v){payer=v;drawFor();payPick.set(v,"Name wählen","Wer hat bezahlt?")}
+function setPayer(v){payer=v;drawFor();payPick.set(v,"Bitte wählen","Wer hat bezahlt?")}
 function openCost(id=null){
   const c=id&&costs[id],f=$("cost");
   if(id&&!c){render();return}
@@ -1032,8 +1034,8 @@ $("cost").onsubmit=async e=>{
 let bFrom="",bTo="",backId=null;
 const fromPick=picker(v=>v==="+"?askName(setFrom):setFrom(v)),toPick=picker(v=>v==="+"?askName(setTo):setTo(v));
 $("bfrom").append(fromPick.box);$("bto").append(toPick.box);
-function setFrom(v){bFrom=v;fromPick.set(v,"Name wählen","Von wem?")}
-function setTo(v){bTo=v;toPick.set(v,"Name wählen","An wen?")}
+function setFrom(v){bFrom=v;fromPick.set(v,"Bitte wählen","Von wem?")}
+function setTo(v){bTo=v;toPick.set(v,"Bitte wählen","An wen?")}
 function openBack(){
   if(!backId||costs[backId]){backId=null;bFrom=me;bTo="";$("bamount").value=""}
   setFrom(bFrom);setTo(bTo);fail($("back"));$("dback").showModal();
