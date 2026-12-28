@@ -101,13 +101,14 @@ li>input:checked::before{border-color:var(--night);background-color:var(--cheese
 .sum span{color:var(--mut)}
 .hint{margin:0;padding:0 0 10px;color:var(--mut);font-size:.9rem}
 #costs li{display:flex;align-items:center;gap:10px;min-height:56px;margin:0;padding:4px 0}
-#costs li>input{flex:none;margin-left:-10px;margin-right:-6px;height:44px;align-items:center;padding:0}
 .grow{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
 .grow b{display:block;font-weight:600;font-size:1.0625rem}
-.grow small{color:var(--mut);font-size:.9rem}
+.grow small{display:block;color:var(--mut);font-size:.9rem}
 button.grow{min-height:44px;padding:4px 0;border:0;background:none;text-align:left}
-label.grow{cursor:pointer;min-height:44px}
-.more{min-height:48px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.more{display:block;min-height:48px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#costs .line{display:flex;align-items:center;gap:10px;min-height:56px;margin:-4px 0;padding:6px 0}
+.line::after{content:"";flex:none;width:8px;height:8px;margin:0 3px 0 -2px;border:solid var(--mut);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.wipe{display:block;width:100%;min-height:48px;margin-top:8px;border:0;background:none;color:var(--free);font-weight:700}
 .eur{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .eur.minus{color:var(--free)}
 .pay{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--field);border-radius:22px;background:none;font-weight:600}
@@ -231,6 +232,7 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <fieldset><legend>Für wen? <em id="cforn"></em></legend><div class="cats ppl" id="cfor"></div></fieldset>
 <p class="err-line" role="alert" hidden></p>
 <div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+<div id="cold" hidden><button type="button" class="wipe" id="cwipe">Ausgabe löschen</button><p class="hint" id="cwhen" style="text-align:center;padding:0"></p></div>
 </form></dialog>
 
 <dialog id="dback" aria-labelledby="tback"><form id="back" novalidate>
@@ -242,6 +244,14 @@ fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
 <div class="payer" id="bto"></div>
 <label class="f" for="bamount">Betrag in Euro</label>
 <input class="in" id="bamount" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
+<p class="err-line" role="alert" hidden></p>
+<div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+</form></dialog>
+
+<dialog id="dsplit" aria-labelledby="tsplit"><form id="split" novalidate>
+<h2 id="tsplit" tabindex="-1" autofocus>Wer zahlt mit?</h2>
+<p class="hint">Wer hier abgewählt ist, zahlt bei Ausgaben „für alle“ nicht mit. Für einzelne Ausgaben wählst du das direkt beim Eintragen.</p>
+<fieldset aria-labelledby="tsplit"><div class="cats ppl" id="splitwho"></div></fieldset>
 <p class="err-line" role="alert" hidden></p>
 <div class="acts"><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
 </form></dialog>
@@ -274,7 +284,7 @@ let [code,setup=""]=location.hash.slice(1).split("/");
 try{if(CODE.test(code))localStorage.setItem("fondue-code",code);else if(!code)code=localStorage.getItem("fondue-code")||""}catch{}
 const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
 const itemPath=id=>"/items/"+encodeURIComponent(id);
-let items={},people=[],costs={},nosplit={},saving=0,rev=0,loading=false,ready=false,filter="all";
+let items={},people=[],costs={},trash={},nosplit={},saving=0,rev=0,loading=false,ready=false,filter="all";
 let me="";try{me=localStorage.getItem("fondue-ich")||""}catch{}
 
 /* Daten */
@@ -304,7 +314,7 @@ async function load(){
       ppl=merged;
     }
     if(at===rev){ // sonst wurde inzwischen etwas gespeichert, dann ist dieser Stand veraltet
-      items=data.items||{};people=ppl;costs=data.costs||{};nosplit=data.nosplit||{};ready=true;
+      items=data.items||{};people=ppl;costs=data.costs||{};trash=data.trash||{};nosplit=data.nosplit||{};ready=true;
       $("state").hidden=true;$("app").hidden=$("tabs").hidden=$("bar").hidden=false;
       render();
     }
@@ -579,9 +589,9 @@ function toCents(t){
   if(!/^\d{1,5}([.,]\d{1,2})?$/.test(t))return 0;
   const[a,b=""]=t.split(/[.,]/);return +a*100+ +b.padEnd(2,"0");
 }
-// Ausgabe: {what,cents,by,at,for?}. for nennt die Beteiligten, ohne for teilen alle Angehakten. Rückzahlung: {to,cents,by,at}
+// Ausgabe: {what,cents,by,at,for?}. for nennt die Beteiligten, ohne for teilen alle, die nicht in nosplit stehen. Rückzahlung: {to,cents,by,at}
 const forOf=c=>{const f=c?.for?Object.values(c.for).filter(Boolean).map(String).sort():[];return f.length?f:null};
-function costList(){return Object.entries(costs).filter(([,c])=>c&&Number.isInteger(c.cents)&&c.cents>0&&c.by&&c.at&&(c.what||c.to)).map(([id,c])=>({id,what:String(c.what||""),cents:c.cents,by:String(c.by),to:String(c.to||""),for:forOf(c),at:+c.at||0})).sort((a,b)=>b.at-a.at||(a.id<b.id?-1:1))}
+function costList(){return Object.entries(costs).filter(([,c])=>c&&Number.isInteger(c.cents)&&c.cents>0&&c.by&&c.at&&(c.what||c.to)).map(([id,c])=>({id,what:String(c.what||""),cents:c.cents,by:String(c.by),to:String(c.to||""),for:forOf(c),at:+c.at||0,edited:+c.edited||0})).sort((a,b)=>b.at-a.at||(a.id<b.id?-1:1))}
 // Ausgaben mit denselben Beteiligten werden zusammen geteilt. Übrige Cent bekommt, wer bisher am wenigsten davon hat, dann nach Alphabet.
 function settle(names,out,list){
   const paid=new Map(names.map(n=>[n,0])),bal=new Map(paid),part=new Map(paid),extra=new Map(paid),add=(m,n,c)=>m.set(n,(m.get(n)||0)+c);
@@ -618,6 +628,7 @@ function settle(names,out,list){
 }
 const isOut=n=>!!nosplit[nameKey(n)];
 const ledger=()=>settle(allNames(),isOut,costList());
+const when=t=>{const d=new Date(t),h=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});return(d.toDateString()===new Date().toDateString()?"heute":"am "+d.toLocaleDateString("de-DE",{day:"numeric",month:"numeric"}))+" um "+h};
 const signed=c=>(c>0?"+":c<0?"−":"")+euro(Math.abs(c));
 
 const und=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" und "+a.at(-1);
@@ -626,10 +637,11 @@ function forText(f){
   const group=allNames().filter(n=>!isOut(n)),without=group.filter(n=>!f.includes(n)),extra=f.some(n=>!group.includes(n));
   return!extra&&!without.length?"für "+und(f):!extra&&without.length<=2&&without.length<f.length?"ohne "+und(without):"nur für "+und(f);
 }
-let costSnap="";
+let costSnap="",moreSpent=false,showTrash=false;
+const trashList=()=>Object.entries(trash).filter(([id,c])=>c&&!costs[id]&&c.what&&c.by&&Number.isInteger(c.cents)).map(([id,c])=>({id,what:String(c.what),by:String(c.by),cents:c.cents,gone:+c.gone||0})).sort((a,b)=>b.gone-a.gone);
 function renderCosts(){
   const list=costList(),L=ledger(),names=allNames(),n=L.group.length;
-  const snap=JSON.stringify([list,names,L.group,me]);
+  const dead=trashList(),snap=JSON.stringify([list,names,L.group,me,dead,moreSpent,showTrash]);
   if(snap===costSnap)return;
   costSnap=snap;
   const root=$("costs"),focus=document.activeElement?.dataset?.k,edge=document.querySelector("nav").getBoundingClientRect().bottom;
@@ -641,7 +653,31 @@ function renderCosts(){
   const out=[];
 
   const per=L.stuck||!n&&!L.total?"Niemand teilt mit":!L.equal?"Anteile je nach Ausgabe":`${n} ${n===1?"Person":"Personen"}, je ${L.rest?"ca. ":""}${euro(Math.round(L.total/n))}`;
-  const first=el("section",{},el("p",{className:"sum"},el("strong",{textContent:euro(L.total)}),el("span",{textContent:per})));
+  out.push(el("section",{},el("p",{className:"sum"},el("strong",{textContent:euro(L.total)}),el("span",{textContent:per}))));
+
+  // Ausgaben: ganze Zeile öffnet den Eintrag. Lange Listen zeigen erst die neuesten.
+  const few=spent.length>6&&!moreSpent,box=el("section",{});
+  if(spent.length)box.append(el("h2",{},"Ausgaben",el("small",{textContent:String(spent.length)})),el("ul",{},...(few?spent.slice(0,5):spent).map(c=>{
+    const heads=(c.for||L.group).length,each=`${c.cents%heads?"ca. ":""}${euro(Math.round(c.cents/heads))} pro Person`;
+    const b=key(el("button",{type:"button",className:"grow line"},el("span",{className:"grow"},el("b",{textContent:c.what||"Ausgabe"}),el("small",{textContent:`${c.by} hat bezahlt, ${forText(c.for)}`}),heads>1?el("small",{textContent:each}):""),el("span",{className:"eur",textContent:euro(c.cents)})),"edit:"+c.id);
+    b.setAttribute("aria-label",`${c.what}, ${euro(c.cents)}, ${c.by} hat bezahlt, ${forText(c.for)}. Ändern oder löschen`);
+    b.onclick=()=>openCost(c.id);
+    return li("c:"+c.id,b);
+  })));
+  const link=(k,t,fn)=>key(el("button",{type:"button",className:"more",textContent:t,onclick:()=>{fn();render()}}),k);
+  if(spent.length>6)box.append(link("few",few?`Alle ${spent.length} Ausgaben anzeigen`:"Weniger anzeigen",()=>moreSpent=!moreSpent));
+  if(dead.length){
+    box.append(link("trash",showTrash?"Gelöschte ausblenden":`Gelöschte anzeigen (${dead.length})`,()=>showTrash=!showTrash));
+    if(showTrash)box.append(el("ul",{},...dead.map(c=>{
+      const b=key(el("button",{type:"button",className:"pay",textContent:"Zurückholen",onclick:()=>restoreCost(c.id)}),"back:"+c.id);
+      b.setAttribute("aria-label",`${c.what} zurückholen`);
+      const row=li("t:"+c.id,el("div",{className:"grow"},el("b",{textContent:c.what}),el("small",{textContent:`${c.by}, ${euro(c.cents)}${c.gone?", gelöscht "+when(c.gone):""}`})),b);
+      row.classList.add("out");return row;
+    })));
+  }
+  if(box.children.length)out.push(box);
+
+  const first=el("section",{});
   if(L.moves.length){
     first.append(el("h2",{},"Wer zahlt wem"),el("p",{className:"hint",textContent:"Zwischenstand. Überweist erst, wenn alle Ausgaben eingetragen sind."}),
       el("ul",{},...L.moves.map(m=>{
@@ -650,31 +686,25 @@ function renderCosts(){
         b.onclick=()=>markPaid(m,b);
         return li("m:"+m.from+">"+m.to,el("div",{className:"grow"},el("b",{textContent:`${m.from} an ${m.to}`})),el("span",{className:"eur",textContent:euro(m.cents)}),b);
       })));
-  }else first.append(el("p",{className:"hint",textContent:!list.length?"Noch keine Ausgaben. Tragt ein, was ihr bezahlt habt, dann steht hier, wer wem etwas schuldet.":L.stuck?"Wählt unten aus, wer sich die Kosten teilt.":"Alles ausgeglichen."}));
+  }else first.append(el("p",{className:"hint",textContent:!list.length?"Noch keine Ausgaben. Tragt ein, was ihr bezahlt habt, dann steht hier, wer wem etwas schuldet.":L.stuck?"Wählt unten bei „Jemand zahlt gar nicht mit“ aus, wer sich die Kosten teilt.":"Alles ausgeglichen."}));
   out.push(first);
 
   const bin=(c,title,info)=>{
     const d=key(el("button",{type:"button",className:"del",innerHTML:BIN}),"del:"+c.id);
     d.setAttribute("aria-label",title+" löschen");d.onclick=()=>askDelete(title+" löschen?",info,()=>dropCost(c.id,costs[c.id]?.at));return d;
   };
-  if(spent.length)out.push(sec("Ausgaben",String(spent.length),el("ul",{},...spent.map(c=>{
-    const b=key(el("button",{type:"button",className:"grow"},el("b",{textContent:c.what||"Ausgabe"}),el("small",{textContent:`${c.by} hat bezahlt, ${forText(c.for)}`})),"edit:"+c.id);
-    b.setAttribute("aria-label",`${c.what}, ${euro(c.cents)}, ${c.by} hat bezahlt, ${forText(c.for)}. Bearbeiten`);
-    b.onclick=()=>openCost(c.id);
-    return li("c:"+c.id,b,el("span",{className:"eur",textContent:euro(c.cents)}),bin(c,short(c.what||"Ausgabe"),"Die Ausgabe verschwindet für alle und wird nicht mehr geteilt."));
-  }))));
   if(back.length)out.push(sec("Schon zurückgezahlt",String(back.length),el("ul",{},...back.map(c=>
     li("c:"+c.id,el("div",{className:"grow"},el("b",{textContent:`${c.by} an ${c.to}`})),el("span",{className:"eur",textContent:euro(c.cents)}),bin(c,`Zahlung von ${c.by} an ${c.to}`,"Der Betrag gilt dann wieder als offen."))))));
 
   if(spent.length)out.push(el("section",{},key(el("button",{type:"button",className:"more",textContent:"Andere Zahlung eintragen",onclick:openBack}),"back")));
 
-  out.push(sec("Wer teilt mit",`${n} von ${names.length}`,el("p",{className:"hint",textContent:"Wer angehakt ist, teilt alle Ausgaben „für alle“. Plus: bekommt Geld zurück. Minus: muss noch zahlen."}),el("ul",{},...names.map((name,k)=>{
-    const o=isOut(name),bal=L.bal.get(name)||0,box=key(el("input",{type:"checkbox",id:"s-"+k,checked:!o}),"in:"+name);
-    box.onchange=()=>setSplit(name,box.checked);
-    const row=li("p:"+name,box,el("label",{className:"grow",htmlFor:box.id},el("b",{textContent:name+(name===me?" (du)":"")}),el("small",{textContent:"Ausgegeben "+euro(L.paid.get(name)||0)+", Anteil "+euro(L.part.get(name)||0)})),el("span",{className:"eur"+(bal<0?" minus":""),textContent:L.stuck?"":signed(bal)}));
+  out.push(sec("Stand pro Person",n<names.length?`${n} von ${names.length} zahlen mit`:"",el("p",{className:"hint",textContent:"Plus: bekommt Geld zurück. Minus: muss noch zahlen."}),el("ul",{},...names.map(name=>{
+    const o=isOut(name),bal=L.bal.get(name)||0;
+    const row=li("p:"+name,el("div",{className:"grow"},el("b",{textContent:name+(name===me?" (du)":"")+(o?", zahlt nicht mit":"")}),el("small",{textContent:"Ausgegeben "+euro(L.paid.get(name)||0)+", Anteil "+euro(L.part.get(name)||0)})),el("span",{className:"eur"+(bal<0?" minus":""),textContent:L.stuck?"":signed(bal)}));
     if(o)row.classList.add("out");
     return row;
-  })),key(el("button",{type:"button",className:"more",textContent:"Weitere Person hinzufügen",onclick:()=>askName(v=>toast(`${v} steht bei „Wer teilt mit“.`))}),"more")));
+  })),key(el("button",{type:"button",className:"more",textContent:"Jemand zahlt gar nicht mit",onclick:openSplit}),"split"),
+    key(el("button",{type:"button",className:"more",textContent:"Weitere Person hinzufügen",onclick:()=>askName(v=>toast(`${v} ist dabei und zahlt mit.`))}),"more")));
   root.replaceChildren(...out);
   const find=(attr,v)=>[...root.querySelectorAll(`[data-${attr}]`)].find(e=>e.dataset[attr]===v);
   if(focus)find("k",focus)?.focus({preventScroll:true});
@@ -690,21 +720,67 @@ async function store(map,id,value,write,label,done,again=()=>store(map,id,value,
   catch(e){console.error(e);put(had);toast(`Nicht gespeichert: ${label}. ${explain(e)}`,"Erneut versuchen",again,true)}
   load();
 }
-const theCosts=()=>costs,theOut=()=>nosplit;
+const theCosts=()=>costs;
 const CHANGED="Der Stand hat sich inzwischen geändert. Bitte noch einmal prüfen.";
 // at sichert ab, dass genau der angezeigte Eintrag gelöscht wird
 function dropCost(id,at=costs[id]?.at){
   const c=costs[id];if(!c||c.at!==at){render();toast(CHANGED);return}
   const label=c.to?`Zahlung von ${c.by} an ${c.to}`:short(c.what||"Ausgabe");
+  // Ausgaben wandern in einem einzigen Schritt in den Papierkorb und lassen sich zurückholen
+  if(!c.to){
+    store(theCosts,id,undefined,async()=>{
+      const cur=await call("GET",costPath(id));if(cur&&cur.at!==at)return"changed";
+      if(!cur)return;
+      const gone={...cur,gone:Date.now()};
+      await send("PATCH","",{["costs/"+id]:null,["trash/"+id]:gone});trash[id]=gone;render();
+    },label,r=>r==="changed"?toast(CHANGED):toast(`${label} ist gelöscht.`,"Rückgängig",()=>restoreCost(id)),()=>dropCost(id,at));
+    return;
+  }
   store(theCosts,id,undefined,async()=>{
     const cur=await call("GET",costPath(id));if(cur&&cur.at!==at)return"changed";
     await send("DELETE",costPath(id));
   },label,r=>toast(r==="changed"?CHANGED:`${label} ist gelöscht.`),()=>dropCost(id,at));
 }
-function setSplit(name,on){
-  const k=nameKey(name),path="/nosplit/"+encodeURIComponent(k);
-  store(theOut,k,on?undefined:true,()=>on?send("DELETE",path):send("PUT",path,true),name,()=>toast(on?`${name} teilt wieder mit.`:`${name} teilt nicht mehr mit.`));
+function restoreCost(id){
+  const t=trash[id];if(!t){load();toast(CHANGED);return}
+  const{gone,...v}=t,label=short(v.what);
+  store(theCosts,id,v,async()=>{
+    // Hat es schon jemand zurückgeholt, dessen Stand behalten
+    if(await call("GET",costPath(id)))return;
+    await send("PATCH","",{["costs/"+id]:v,["trash/"+id]:null});
+  },label,()=>{delete trash[id];render();toast(`${label} ist wieder dabei.`)},()=>restoreCost(id));
 }
+const splitOn=new Set();
+function openSplit(){
+  splitOn.clear();
+  $("splitwho").replaceChildren(...allNames().map(n=>{
+    const box=el("input",{type:"checkbox",checked:!isOut(n)});if(box.checked)splitOn.add(n);
+    box.dataset.was=box.checked?"1":"";box.value=n;
+    box.onchange=()=>box.checked?splitOn.add(n):splitOn.delete(n);
+    return el("label",{},box,el("span",{textContent:n}));
+  }));
+  fail($("split"));$("dsplit").showModal();
+}
+$("split").onsubmit=async e=>{
+  e.preventDefault();
+  const f=$("split");
+  if(f.querySelector(".btn:not([data-close])").disabled)return;
+  if(!splitOn.size){fail(f,"Mindestens eine Person muss mitzahlen.");return}
+  fail(f);busy(f,true);$("dsplit").dataset.busy="1";
+  try{
+    // Nur schreiben, was hier geändert wurde. Was gespeichert ist, wird bei einem neuen Versuch nicht wiederholt.
+    for(const box of $("splitwho").querySelectorAll("input"))if(box.checked!==!!box.dataset.was){
+      const k=nameKey(box.value),path="/nosplit/"+encodeURIComponent(k);
+      if(box.checked){await send("DELETE",path);delete nosplit[k]}else{await send("PUT",path,true);nosplit[k]=true}
+      box.dataset.was=box.checked?"1":"";
+    }
+    $("dsplit").close();render();toast();
+  }catch(err){
+    console.error(err);
+    const t="Nicht gespeichert. "+explain(err)+" Deine Auswahl bleibt stehen.";
+    fail(f,t);if(!$("dsplit").open)toast(t,"Öffnen",()=>$("dsplit").showModal(),true);
+  }finally{busy(f,false,"Speichern");delete $("dsplit").dataset.busy;load()}
+};
 // Die Kennung hängt nur am Paar und der laufenden Nummer. Haken zwei Handys dieselbe Zahlung ab,
 // schreiben beide denselben Eintrag, auch wenn dazwischen etwas anderes gebucht wurde.
 function payId(m){
@@ -729,7 +805,7 @@ async function markPaid(m,b){
 let costId=null,payer="",shownCost=null,pending=null; // pending: neuer Eintrag, dessen Speichern nicht bestätigt wurde
 const payPick=picker(v=>v==="+"?askName(setPayer):setPayer(v));
 $("cpayer").append(payPick.box);
-// null heißt: für alle, die unter „Wer teilt mit“ angehakt sind
+// null heißt: für alle, die nicht ganz herausgenommen sind
 let forWho=null;
 const groupNow=()=>allNames().filter(n=>!isOut(n)).sort();
 function drawFor(){
@@ -755,8 +831,15 @@ function openCost(id=null){
   else setPayer(payer||me);
   costId=id;shownCost=c?{what:String(c.what||""),cents:c.cents,by:String(c.by),for:forOf(c)}:null;
   text($("tcost"),c?"Ausgabe ändern":"Ausgabe eintragen");
-  fail(f);$("dcost").showModal();if(!c&&matchMedia("(pointer:fine)").matches)$("cwhat").focus();
+  $("cold").hidden=!c;
+  if(c)text($("cwhen"),`Eingetragen ${when(c.at)}${c.edited?", geändert "+when(c.edited):""}`);
+  fail(f);$("dcost").showModal();$("dcost").scrollTop=0;if(!c&&matchMedia("(pointer:fine)").matches)$("cwhat").focus();
 }
+$("cwipe").onclick=()=>{
+  if($("dcost").dataset.busy||!costId)return;
+  const id=costId,at=costs[id]?.at;
+  $("dcost").close();dropCost(id,at);
+};
 $("cost").onsubmit=async e=>{
   e.preventDefault();
   const f=$("cost"),what=$("cwhat").value.trim(),cents=toCents($("camount").value),by=payer,id0=costId;
@@ -772,7 +855,7 @@ $("cost").onsubmit=async e=>{
     let id=id0,v={what,cents,by,for:whom};
     if(id0){
       const cur=await call("GET",costPath(id));
-      if(!cur){delete costs[id];done();toast("Diese Ausgabe hat inzwischen jemand gelöscht.");return}
+      if(!cur){delete costs[id];done();toast("Diese Ausgabe hat inzwischen jemand gelöscht. Du findest sie unter „Gelöschte anzeigen“.");return}
       // Nur schreiben, was hier geändert wurde. Hat jemand dasselbe Feld geändert, erst nachfragen.
       const patch={},clash=[];
       const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),now={what:cur.what,cents:cur.cents,by:cur.by,for:forOf(cur)};
@@ -785,7 +868,7 @@ $("cost").onsubmit=async e=>{
         shownCost=now;costs[id]=cur;
         fail(f,`Jemand hat das gerade geändert auf: ${short(cur.what)}, ${euro(cur.cents)}, ${cur.by}, ${forText(now.for)}. Mit „Speichern“ überschreibst du es.`);return;
       }
-      if(Object.keys(patch).length)await send("PATCH",costPath(id),patch);
+      if(Object.keys(patch).length){patch.edited=Date.now();await send("PATCH",costPath(id),patch)}
       v={...cur,...patch};
     }else{
       const fresh=()=>({id:"k"+Date.now()+Math.floor(Math.random()*1000),at:Date.now()});
