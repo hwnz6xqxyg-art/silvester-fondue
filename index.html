@@ -111,8 +111,8 @@ button.grow{min-height:44px;padding:4px 0;border:0;background:none;text-align:le
 button.line{display:flex;width:100%;align-items:center;gap:10px;min-height:56px;margin:-4px 0;padding:6px 0}
 .line::after{content:"";flex:none;width:8px;height:8px;margin:0 3px 0 -2px;border:solid var(--mut);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .newcat{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px dashed var(--field);background:none;font-weight:600}
-#dcats .line{border-top:1px solid var(--line);margin:0}
-#catrows{margin-bottom:16px}
+#dcats .line,#dfolk .line{border-top:1px solid var(--line);margin:0}
+#catrows,#folkrows{margin-bottom:16px}
 .wipe{display:block;width:100%;min-height:48px;margin-top:8px;border:0;background:none;color:var(--free);font-weight:700}
 .eur{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .eur.minus{color:var(--free)}
@@ -218,7 +218,8 @@ dialog>form{padding-bottom:16px}
 <div id="list"></div>
 <div id="none" class="empty" hidden></div>
 <div id="costs" hidden></div>
-<p class="note" id="note">Wählt bei einem Posten euren Namen aus und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p>
+<div id="note"><button type="button" class="more" id="folkopen">Personen verwalten</button>
+<p class="note">Wählt bei einem Posten euren Namen aus und hakt ihn ab, wenn er besorgt ist. Mengen sind grobe Richtwerte. Wein und Kirsch verkochen im Fondue nicht vollständig, deshalb gibt es einen alkoholfreien Topf.</p></div>
 </div>
 </main>
 <div class="dock">
@@ -266,11 +267,21 @@ dialog>form{padding-bottom:16px}
 <div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
 </form></dialog>
 
-<dialog id="dsplit" aria-labelledby="tsplit"><form id="split" novalidate>
-<h2 id="tsplit" tabindex="-1" autofocus>Wer zahlt mit?</h2>
-<p class="hint">Wer hier abgewählt ist, zahlt bei Ausgaben „für alle“ nicht mit. Für einzelne Ausgaben wählst du das direkt beim Eintragen.</p>
-<fieldset aria-labelledby="tsplit"><div class="cats ppl" id="splitwho"></div></fieldset>
-<div class="acts"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+<dialog id="dfolk" aria-labelledby="tfolk"><form id="folkform" novalidate>
+<h2 id="tfolk" tabindex="-1" autofocus>Personen verwalten</h2>
+<p class="hint">Tippe auf eine Person, um sie zu ändern oder zu entfernen. Das gilt für alle.</p>
+<div id="folkrows"></div>
+<div class="acts"><button type="button" class="btn quiet" id="folkadd">Neue Person</button><button type="button" class="btn" data-close>Fertig</button></div>
+</form></dialog>
+
+<dialog id="dperson" aria-labelledby="tperson"><form id="person" novalidate>
+<h2 id="tperson">Person ändern</h2>
+<label class="f" for="pedit">Wie heißt die Person?</label>
+<input class="in" id="pedit" name="search" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+<div class="cats ppl"><label><input type="checkbox" id="ppays" form="-"><span>Zahlt bei Ausgaben „für alle“ mit</span></label></div>
+<div class="acts" style="margin-top:12px"><p class="err-line" role="alert" hidden></p><button type="button" class="btn quiet" data-close>Abbrechen</button><button class="btn">Speichern</button></div>
+<button type="button" class="wipe" id="pwipe">Person entfernen</button>
+<p class="hint" id="pinfo" style="padding:12px 0 0"></p>
 </form></dialog>
 
 <dialog id="dcats" aria-labelledby="tcats"><form id="catsform" novalidate>
@@ -316,7 +327,7 @@ let [code,setup=""]=location.hash.slice(1).split("/");
 try{if(CODE.test(code))localStorage.setItem("fondue-code",code);else if(!code)code=localStorage.getItem("fondue-code")||""}catch{}
 const url=(p="")=>`${DB}/einkauf/${code}${p}.json`;
 const itemPath=id=>"/items/"+encodeURIComponent(id);
-let items={},cats={},people=[],costs={},trash={},nosplit={},saving=0,rev=0,loading=false,ready=false,filter="all";
+let items={},cats={},people=[],costs={},trash={},nosplit={},gone={},saving=0,rev=0,loading=false,ready=false,filter="all";
 let me="";try{me=localStorage.getItem("fondue-ich")||""}catch{}
 
 /* Daten */
@@ -330,25 +341,35 @@ async function call(method,path,body){
 }
 const refused=e=>e.status===401||e.status===403;
 const explain=e=>refused(e)?"Kein Zugriff. In Firebase fehlen noch die Regeln, oder der Link ist unvollständig.":"Keine Verbindung zur Liste.";
+// /gone merkt sich entfernte (true) und umbenannte (neuer Name) Personen. So holt der Link mit den Namen sie nicht zurück.
+const folkOf=data=>Object.values(data.people||{}).filter(Boolean).map(String).filter(n=>!data.gone?.[nameKey(n)]);
+function take(data,ppl=folkOf(data)){
+  items=data.items||{};cats=data.cats||{};people=ppl;costs=data.costs||{};trash=data.trash||{};nosplit=data.nosplit||{};gone=data.gone||{};
+  // Wurde jemand auf einem anderen Handy umbenannt oder entfernt, zieht die eigene Auswahl hier nach
+  const names=allNames(),now=n=>{for(let k=0;n&&!names.includes(n)&&k<20;k++){const g=gone[nameKey(n)];if(!g)break;n=g===true?"":String(g)}return n};
+  const m=now(me);if(m!==me){me=m;try{localStorage.setItem("fondue-ich",m)}catch{}}
+  payer=now(payer);bFrom=now(bFrom);bTo=now(bTo);
+  if(forWho)forWho=[...new Set(forWho.map(now).filter(Boolean))].sort();
+}
 async function load(){
   if(saving||loading)return;
   loading=true;const at=rev;
   try{
     let data=await call("GET","");
     if(data===null){data={created:Date.now(),items:SEED};await call("PUT","",data)}
-    let ppl=Object.values(data.people||{}).filter(Boolean).map(String);
+    let ppl=folkOf(data);
     let names=setup;try{names=decodeURIComponent(setup)}catch{}
     // Namen aus dem Link ergänzen: vorhandene bleiben, geschrieben wird nur, wenn einer fehlt
     const merged=[...ppl];let nameErr=null;
-    for(const n of names.split(",").map(n=>n.trim().slice(0,30)))if(n&&n!=="+"&&!merged.some(p=>p.toLowerCase()===n.toLowerCase()))merged.push(n);
+    for(const n of names.split(",").map(n=>n.trim().slice(0,30)))if(n&&n!=="+"&&!data.gone?.[nameKey(n)]&&!merged.some(p=>p.toLowerCase()===n.toLowerCase()))merged.push(n);
     if(merged.length>ppl.length&&at===rev){
-      try{await call("PUT","/people",merged)}catch(e){console.error(e);nameErr=e}
+      try{await call("PATCH","/people",Object.fromEntries(merged.slice(ppl.length).map(n=>["n-"+nameKey(n),n])))}catch(e){console.error(e);nameErr=e}
       ppl=merged;
     }
     if(at===rev){ // sonst wurde inzwischen etwas gespeichert, dann ist dieser Stand veraltet
-      items=data.items||{};cats=data.cats||{};people=ppl;costs=data.costs||{};trash=data.trash||{};nosplit=data.nosplit||{};ready=true;
+      take(data,ppl);ready=true;
       $("state").hidden=true;$("app").hidden=$("tabs").hidden=$("bar").hidden=false;
-      render();
+      render();if($("dfolk").open)drawFolk();
     }
     if(nameErr)text($("net").firstChild,"Die Namen aus dem Link sind noch nicht gespeichert. "+explain(nameErr));
     $("net").hidden=!nameErr;
@@ -711,7 +732,7 @@ $("whoform").onsubmit=async e=>{
   try{
     if(!names.includes(v)){
       // Jeder neue Name bekommt einen eigenen Schlüssel, damit zwei Handys sich nicht überschreiben
-      await send("PUT","/people/"+encodeURIComponent("n-"+nameKey(v)),v);people=[...people,v];
+      await send("PATCH","",{["people/n-"+nameKey(v)]:v,["gone/"+nameKey(v)]:null});people=[...people,v];delete gone[nameKey(v)];
     }
     $("pwho").value="";$("dwho").close();
     typeof id==="function"?id(v):id===null?setMe(v):change(id,{who:v},true);
@@ -839,7 +860,7 @@ function renderCosts(){
         b.onclick=()=>markPaid(m,b);
         return li("m:"+m.from+">"+m.to,el("div",{className:"grow"},el("b",{textContent:`${m.from} an ${m.to}`})),el("span",{className:"eur",textContent:euro(m.cents)}),b);
       })));
-  }else first.append(el("p",{className:"hint",textContent:!list.length?"Noch keine Ausgaben. Tragt ein, was ihr bezahlt habt, dann steht hier, wer wem etwas schuldet.":L.stuck?"Wählt unten bei „Jemand zahlt gar nicht mit“ aus, wer sich die Kosten teilt.":"Alles ausgeglichen."}));
+  }else first.append(el("p",{className:"hint",textContent:!list.length?"Noch keine Ausgaben. Tragt ein, was ihr bezahlt habt, dann steht hier, wer wem etwas schuldet.":L.stuck?"Wählt unten bei „Personen verwalten“ aus, wer sich die Kosten teilt.":"Alles ausgeglichen."}));
   out.push(first);
 
   const bin=(c,title,info)=>{
@@ -856,8 +877,7 @@ function renderCosts(){
     const row=li("p:"+name,el("div",{className:"grow"},el("b",{textContent:name+(name===me?" (du)":"")+(o?", zahlt nicht mit":"")}),el("small",{textContent:"Ausgegeben "+euro(L.paid.get(name)||0)+", Anteil "+euro(L.part.get(name)||0)})),el("span",{className:"eur"+(bal<0?" minus":""),textContent:L.stuck?"":signed(bal)}));
     if(o)row.classList.add("out");
     return row;
-  })),key(el("button",{type:"button",className:"more",textContent:"Jemand zahlt gar nicht mit",onclick:openSplit}),"split"),
-    key(el("button",{type:"button",className:"more",textContent:"Weitere Person hinzufügen",onclick:()=>askName(v=>toast(`${v} ist dabei und zahlt mit.`))}),"more")));
+  })),key(el("button",{type:"button",className:"more",textContent:"Personen verwalten",onclick:openFolk}),"folk")));
   root.replaceChildren(...out);
   const find=(attr,v)=>[...root.querySelectorAll(`[data-${attr}]`)].find(e=>e.dataset[attr]===v);
   if(focus)find("k",focus)?.focus({preventScroll:true});
@@ -903,36 +923,100 @@ function restoreCost(id){
     await send("PATCH","",{["costs/"+id]:v,["trash/"+id]:null});
   },label,()=>{delete trash[id];render();toast(`${label} ist wieder dabei.`)},()=>restoreCost(id));
 }
-const splitOn=new Set();
-function openSplit(){
-  splitOn.clear();
-  $("splitwho").replaceChildren(...allNames().map(n=>{
-    const box=el("input",{type:"checkbox",checked:!isOut(n)});box.setAttribute("form","-");if(box.checked)splitOn.add(n);
-    box.dataset.was=box.checked?"1":"";box.value=n;
-    box.onchange=()=>box.checked?splitOn.add(n):splitOn.delete(n);
-    return el("label",{},box,el("span",{textContent:n}));
+/* Personen */
+const costsOf=(n,all=costs)=>Object.values(all).filter(c=>c&&(c.by===n||c.to===n||forOf(c)?.includes(n))).length;
+function drawFolk(){
+  const count=all().reduce((m,i)=>m.set(i.who,(m.get(i.who)||0)+1),new Map());
+  $("folkrows").replaceChildren(...allNames().map(n=>{
+    const i=count.get(n)||0,c=costsOf(n),info=[i?`${i} Posten`:"",c?`${c} ${c===1?"Eintrag":"Einträge"} bei Kosten`:""].filter(Boolean).join(", ")||"noch nirgends eingetragen";
+    const b=el("button",{type:"button",className:"grow line"},el("span",{className:"grow"},el("b",{textContent:n+(n===me?" (du)":"")+(isOut(n)?", zahlt nicht mit":"")}),el("small",{textContent:info})));
+    b.setAttribute("aria-label",n+" ändern");b.onclick=()=>openPerson(n);return b;
   }));
-  fail($("split"));$("dsplit").showModal();
 }
-$("split").onsubmit=async e=>{
-  e.preventDefault();
-  const f=$("split");
-  if(f.querySelector(".btn:not([data-close])").disabled)return;
-  if(!splitOn.size){fail(f,"Mindestens eine Person muss mitzahlen.");return}
-  fail(f);busy(f,true);$("dsplit").dataset.busy="1";
+function openFolk(){drawFolk();$("dfolk").showModal();$("dfolk").scrollTop=0}
+$("folkopen").onclick=openFolk;
+$("folkform").onsubmit=e=>e.preventDefault();
+$("folkadd").onclick=()=>openPerson();
+let personNow=null;
+function openPerson(n=null){
+  personNow=n;$("pedit").value=n||"";$("ppays").checked=!n||!isOut(n);
+  text($("tperson"),n?"Person ändern":"Neue Person");
+  const c=n?costsOf(n):0,names=allNames(),i=all().filter(x=>x.who===n).length,paying=names.filter(x=>!isOut(x)).length;
+  const shared=n&&!isOut(n)&&costList().some(x=>!x.to&&!x.for),bits=[];
+  if(c)bits.push(`${short(n)} steht noch bei ${c} ${c===1?"Ausgabe oder Zahlung":"Ausgaben oder Zahlungen"}. Entfernen geht erst, wenn ${c===1?"sie":"alle"} gelöscht oder geändert ${c===1?"ist":"sind"}. Soll die Person nur nicht mitzahlen, nimm oben den Haken weg.`);
+  else if(n&&names.length>1){
+    if(i)bits.push(i===1?"1 Posten hat dann keinen Namen mehr.":`${i} Posten haben dann keinen Namen mehr.`);
+    if(shared)bits.push(`Ausgaben „für alle“ werden dann durch ${paying-1} statt ${paying} geteilt.`);
+  }
+  $("pwipe").hidden=!n||c>0||names.length<2;text($("pwipe"),"Person entfernen");$("pwipe").dataset.sure="";
+  text($("pinfo"),bits.join(" "));$("pinfo").hidden=!bits.length;
+  fail($("person"));$("dperson").showModal();$("dperson").scrollTop=0;
+  if(n)document.activeElement.blur();else $("pedit").focus();
+}
+// Holt den neuesten Stand, baut daraus alle Änderungen und schreibt sie in einem einzigen Schritt
+async function savePerson(build){
+  const f=$("person");
+  fail(f);busy(f,true);$("dperson").dataset.busy="1";
   try{
-    // Nur schreiben, was hier geändert wurde. Was gespeichert ist, wird bei einem neuen Versuch nicht wiederholt.
-    for(const box of $("splitwho").querySelectorAll("input"))if(box.checked!==!!box.dataset.was){
-      const k=nameKey(box.value),path="/nosplit/"+encodeURIComponent(k);
-      if(box.checked){await send("DELETE",path);delete nosplit[k]}else{await send("PUT",path,true);nosplit[k]=true}
-      box.dataset.was=box.checked?"1":"";
-    }
-    $("dsplit").close();render();toast();
+    const data=await call("GET","")||{},patch={};
+    const stop=build(data,patch);
+    if(stop){fail(f,stop);return false}
+    await send("PATCH","",patch);
+    for(const path in patch){const q=path.split("/"),last=q.pop();let o=data;for(const x of q)o=o[x]??={};if(patch[path]===null)delete o[last];else o[last]=patch[path]}
+    take(data);$("dperson").close();render();if($("dfolk").open)drawFolk();
+    return true;
   }catch(err){
-    console.error(err);
-    const t="Nicht gespeichert. "+explain(err)+" Deine Auswahl bleibt stehen.";
-    fail(f,t);if(!$("dsplit").open)toast(t,"Öffnen",()=>$("dsplit").showModal(),true);
-  }finally{busy(f,false,"Speichern");delete $("dsplit").dataset.busy;load()}
+    console.error(err);fail(f,"Nicht gespeichert. "+explain(err)+" Deine Eingabe bleibt stehen.");return false;
+  }finally{busy(f,false,"Speichern");delete $("dperson").dataset.busy;load()}
+}
+const known=(data,n)=>folkOf(data).includes(n)||Object.values(data.items||{}).some(i=>i?.who===n)||costsOf(n,data.costs||{})>0;
+const LOST="Diese Person hat inzwischen jemand geändert oder entfernt. Bitte schließen und noch einmal öffnen.";
+$("person").onsubmit=async e=>{
+  e.preventDefault();
+  const f=$("person"),old=personNow,v=$("pedit").value.trim(),pays=$("ppays").checked,names=allNames();
+  if(f.querySelector(".btn:not([data-close])").disabled)return;
+  if(!v||v==="+"){fail(f,"Bitte einen Namen eintragen.");$("pedit").focus();return}
+  const twin=names.find(n=>n!==old&&n.toLowerCase()===v.toLowerCase());
+  if(twin){fail(f,`${short(twin)} gibt es schon. Bitte einen anderen Namen wählen.`);return}
+  if(!pays&&!names.some(n=>n!==old&&!isOut(n))){fail(f,"Mindestens eine Person muss mitzahlen.");return}
+  if(old&&v===old&&pays===!isOut(old)){$("dperson").close();return}
+  const mine=old&&old===me;
+  const ok=await savePerson((data,patch)=>{
+    if(!old){
+      if(known(data,v))return`${short(v)} gibt es schon.`;
+      patch["people/n-"+nameKey(v)]=v;patch["gone/"+nameKey(v)]=null;patch["nosplit/"+nameKey(v)]=pays?null:true;return;
+    }
+    if(!known(data,old))return LOST;
+    if(v!==old){
+      if(known(data,v))return`${short(v)} gibt es schon.`;
+      // Der Name steht an vielen Stellen. Alle werden zusammen geändert, sonst gäbe es die Person doppelt.
+      let placed=false;
+      for(const[k,n]of Object.entries(data.people||{}))if(String(n)===old){
+        if(k.startsWith("n-")||placed)patch["people/"+k]=null;else{patch["people/"+k]=v;placed=true}
+      }
+      if(!placed)patch["people/n-"+nameKey(v)]=v;
+      for(const[id,i]of Object.entries(data.items||{}))if(i?.who===old)patch[`items/${id}/who`]=v;
+      for(const box of["costs","trash"])for(const[id,c]of Object.entries(data[box]||{}))if(c){
+        for(const k of["by","to"])if(c[k]===old)patch[`${box}/${id}/${k}`]=v;
+        const w=forOf(c);if(w?.includes(old))patch[`${box}/${id}/for`]=w.map(n=>n===old?v:n).sort();
+      }
+      patch["nosplit/"+nameKey(old)]=null;patch["gone/"+nameKey(old)]=v;patch["gone/"+nameKey(v)]=null;
+    }
+    patch["nosplit/"+nameKey(v)]=pays?null:true;
+  });
+  if(ok&&mine&&v!==old)setMe(v);
+};
+$("pwipe").onclick=()=>{
+  const b=$("pwipe"),n=personNow;
+  if($("dperson").dataset.busy)return;
+  if(!b.dataset.sure){b.dataset.sure="1";text(b,"Wirklich entfernen?");return}
+  savePerson((data,patch)=>{
+    if(!known(data,n))return LOST;
+    if(costsOf(n,data.costs||{}))return`${short(n)} steht inzwischen bei einer Ausgabe oder Zahlung und kann nicht entfernt werden.`;
+    for(const[k,p]of Object.entries(data.people||{}))if(String(p)===n)patch["people/"+k]=null;
+    for(const[id,i]of Object.entries(data.items||{}))if(i?.who===n)patch[`items/${id}/who`]="";
+    patch["nosplit/"+nameKey(n)]=null;patch["gone/"+nameKey(n)]=true;
+  });
 };
 // Die Kennung hängt nur am Paar und der laufenden Nummer. Haken zwei Handys dieselbe Zahlung ab,
 // schreiben beide denselben Eintrag, auch wenn dazwischen etwas anderes gebucht wurde.
