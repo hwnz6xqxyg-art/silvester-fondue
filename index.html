@@ -121,6 +121,11 @@ button.line{display:flex;width:100%;align-items:center;gap:10px;min-height:56px;
 #costs .del{margin-right:-12px;margin-left:-6px;flex:none}
 #costs .out b{color:var(--mut);font-weight:500}
 nav .sep{flex:none;width:2px;margin:12px 2px;background:var(--night);opacity:.3}
+.sumrow{display:flex;gap:8px}
+.sumrow .in{flex:1;min-width:0;margin-bottom:6px}
+.op{flex:none;width:48px;height:48px;border:1.5px solid var(--field);border-radius:12px;background:none;font-size:1.5rem;font-weight:600;line-height:1}
+#chint{padding-bottom:14px}
+#chint.res{color:var(--fg);font-weight:700;font-variant-numeric:tabular-nums}
 .payer{display:flex;margin-bottom:16px}
 .cats.ppl input:checked+span::before{content:"✓";margin-right:6px}
 .cats.ppl input:not(:checked)+span{color:var(--mut)}
@@ -240,7 +245,8 @@ dialog>form{padding-bottom:16px}
 <label class="f" for="cwhat">Wofür?</label>
 <input class="in" id="cwhat" name="search" maxlength="80" autocomplete="off" enterkeyhint="done">
 <label class="f" for="camount">Betrag in Euro</label>
-<input class="in" id="camount" name="search" maxlength="14" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done">
+<div class="sumrow"><input class="in" id="camount" name="search" maxlength="120" aria-describedby="chint" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,50" enterkeyhint="done"><button type="button" class="op" id="cminus" aria-label="Abziehen">−</button><button type="button" class="op" id="cplus" aria-label="Dazuzählen">+</button></div>
+<p class="hint" id="chint" aria-live="polite"></p>
 <div class="lab">Wer hat bezahlt?</div>
 <div class="payer" id="cpayer"></div>
 <fieldset><legend>Für wen? <em id="cforn"></em></legend><div class="cats ppl" id="cfor"></div></fieldset>
@@ -728,6 +734,14 @@ function toCents(t){
   if(!/^\d{1,5}([.,]\d{1,2})?$/.test(t))return 0;
   const[a,b=""]=t.split(/[.,]/);return +a*100+ +b.padEnd(2,"0");
 }
+// Kleine Rechnung wie 54,30 − 2,49 + 1. Jeder Teil muss für sich ein gültiger Betrag sein, sonst null.
+function calcCents(t){
+  const parts=t.replace(/[−–—]/g,"-").split(/([+-])/);
+  let sum=0;
+  for(let k=0;k<parts.length;k+=2){const c=toCents(parts[k]);if(!c)return null;sum+=parts[k-1]==="-"?-c:c}
+  return sum;
+}
+const isCalc=t=>/[+\-−–—]/.test(t);
 // Ausgabe: {what,cents,by,at,for?}. for nennt die Beteiligten, ohne for teilen alle, die nicht in nosplit stehen. Rückzahlung: {to,cents,by,at}
 const forOf=c=>{const f=c?.for?Object.values(c.for).filter(Boolean).map(String).sort():[];return f.length?f:null};
 function costList(){return Object.entries(costs).filter(([,c])=>c&&Number.isInteger(c.cents)&&c.cents>0&&c.by&&c.at&&(c.what||c.to)).map(([id,c])=>({id,what:String(c.what||""),cents:c.cents,by:String(c.by),to:String(c.to||""),for:forOf(c),at:+c.at||0,edited:+c.edited||0})).sort((a,b)=>b.at-a.at||(a.id<b.id?-1:1))}
@@ -941,6 +955,22 @@ async function markPaid(m,b){
   finally{b.disabled=false}
 }
 
+function drawCalc(){
+  const t=$("camount").value,h=$("chint"),c=isCalc(t)?calcCents(t):null;
+  h.classList.toggle("res",c>0);
+  text(h,c>0?`Ergibt ${euro(c)}`:c!==null?"Es bleibt nichts übrig. Bitte prüfen.":isCalc(t)?"Noch nicht vollständig …":"Etwas Privates auf dem Bon? Mit − abziehen.");
+}
+$("camount").addEventListener("input",()=>{drawCalc();if(calcCents($("camount").value)>0)fail($("cost"))});
+for(const[id,op]of[["cminus"," − "],["cplus"," + "]]){
+  const b=$(id),f=$("camount");
+  // Die Tastatur bleibt offen, weil das Feld den Fokus behält. Der Ziffernblock am iPhone hat selbst kein Minus.
+  b.onmousedown=e=>e.preventDefault();
+  b.onclick=()=>{
+    const t=f.value.replace(/[\s+\-−–—]+$/,"");
+    if(t)f.value=t+op;
+    f.focus();f.setSelectionRange(f.value.length,f.value.length);f.scrollLeft=f.scrollWidth;drawCalc();
+  };
+}
 let costId=null,payer="",shownCost=null,pending=null; // pending: neuer Eintrag, dessen Speichern nicht bestätigt wurde
 const payPick=picker(v=>v==="+"?askName(setPayer):setPayer(v));
 $("cpayer").append(payPick.box);
@@ -972,7 +1002,7 @@ function openCost(id=null){
   text($("tcost"),c?"Ausgabe ändern":"Ausgabe eintragen");
   $("cold").hidden=!c;
   if(c)text($("cwhen"),`Eingetragen ${when(c.at)}${c.edited?", geändert "+when(c.edited):""}`);
-  fail(f);$("dcost").showModal();$("dcost").scrollTop=0;if(!c&&matchMedia("(pointer:fine)").matches)$("cwhat").focus();
+  drawCalc();fail(f);$("dcost").showModal();$("dcost").scrollTop=0;if(!c&&matchMedia("(pointer:fine)").matches)$("cwhat").focus();
 }
 $("cwipe").onclick=()=>{
   if($("dcost").dataset.busy||!costId)return;
@@ -981,10 +1011,10 @@ $("cwipe").onclick=()=>{
 };
 $("cost").onsubmit=async e=>{
   e.preventDefault();
-  const f=$("cost"),what=$("cwhat").value.trim(),cents=toCents($("camount").value),by=payer,id0=costId;
+  const f=$("cost"),what=$("cwhat").value.trim(),sum=$("camount").value,cents=calcCents(sum)||0,by=payer,id0=costId;
   if(f.querySelector(".btn:not([data-close])").disabled)return;
   if(!what){fail(f,"Bitte eintragen, wofür das Geld war.");$("cwhat").focus();return}
-  if(!cents){fail(f,"Bitte einen Betrag wie 23,50 eintragen.");$("camount").focus();return}
+  if(cents<=0||cents>9999999){fail(f,!isCalc(sum)?"Bitte einen Betrag wie 23,50 eintragen.":calcCents(sum)===null?"Bitte die Rechnung prüfen, zum Beispiel 54,30 − 2,49.":"Das Ergebnis muss größer als 0 sein.");$("camount").focus();return}
   if(!by){fail(f,"Bitte auswählen, wer bezahlt hat.");return}
   if(forWho&&!forWho.length){fail(f,"Bitte mindestens eine Person bei „Für wen?“ auswählen.");return}
   const whom=forWho;
@@ -1004,7 +1034,7 @@ $("cost").onsubmit=async e=>{
         if(!("cents"in patch))$("camount").value=(cur.cents/100).toFixed(2).replace(".",",");
         if(!("for"in patch))forWho=now.for;
         setPayer("by"in patch?by:cur.by);
-        shownCost=now;costs[id]=cur;
+        shownCost=now;drawCalc();costs[id]=cur;
         fail(f,`Jemand hat das gerade geändert auf: ${short(cur.what)}, ${euro(cur.cents)}, ${cur.by}, ${forText(now.for)}. Mit „Speichern“ überschreibst du es.`);return;
       }
       if(Object.keys(patch).length){patch.edited=Date.now();await send("PATCH",costPath(id),patch)}
